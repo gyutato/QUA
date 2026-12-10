@@ -37,11 +37,7 @@ ln -s "$PWD/skills/retro" ~/.claude/skills/retro
 
 ## 진행 상황
 
-- [x] coordinator skill 초안
-- [x] retro skill 초안: 로컬 transcript로 timeline을 뽑아 coordinator 실행을 평가하고 SKILL.md 수정을 제안한다
-- [ ] 실제 작업으로 검증: 작은 작업 1개, 중간 규모 작업 1개
-- [ ] 기본 경로 연결
-- [ ] (선택) 다른 CLI를 worker로 섞는 실험. 검증 worker를 `codex exec`로 돌려 보는 것부터 시작하고, 대화형 worker가 필요해지면 upstream [rex-teams](https://github.com/campfireshuffle/rex-teams)를 설치한다.
+운영 방침과 단계(milestone)는 [#6](https://github.com/gyutato/ATM/issues/6)에 정리되어 있다.
 
 ## 출처
 
