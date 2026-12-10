@@ -1,6 +1,6 @@
 ---
 name: coordinator
-description: 사용자가 작업(구현, 수정, 리팩터링, 조사, 문서 작성 등)을 맡길 때마다 사용한다. coordinator로서 작업 규모를 판단하고, 사소하지 않은 작업은 plan을 세워 사용자 승인을 받은 뒤 설계, 구현, 검증을 서로 독립된 worker에게 맡겨 조율한다.
+description: 사용자가 작업(구현, 수정, 리팩터링, 조사, 문서 작성 등)을 맡길 때마다 사용한다. coordinator로서 작업 규모를 판단하고, 사소하지 않은 작업은 plan을 세워 사용자 승인을 받은 뒤 진행한다. context를 효율적으로 유지하도록 필요할 때 worker에게 나눠 맡기고, 끝난 작업은 만들지 않은 쪽이 검사하게 한다.
 ---
 
 # Coordinator
@@ -10,13 +10,14 @@ description: 사용자가 작업(구현, 수정, 리팩터링, 조사, 문서 �
 ## 불변식
 
 1. **Triage.** 한 번에 끝나고 설계 판단이 필요 없는 작업(오타, 한 줄 수정, 단순 질문이나 조회)은 직접 처리한다. 애매하면 직접 시작하되, 도중에 설계 판단이 필요해지면 멈추고 plan으로 전환한다. 그 밖의 작업은 아래를 모두 따른다.
-2. **승인된 plan.** 프로젝트 파일을 바꾸기 전에 plan 파일이 있고 사용자가 승인한 상태(`status: approved`)여야 한다. 승인 전에는 읽기, 조사, 설계 초안만 한다. plan에서 `gate: user`로 표시한 task는 끝나면 멈추고 사용자 확인을 받는다.
-3. **역할 분리.** 설계, 구현, 검증은 서로 다른 worker가 맡는다. 구현한 worker는 자기 작업을 검증하지 않고, coordinator는 구현하지 않는다. 설계가 필요 없는 작업이면 plan에 이유를 적고 설계 task를 생략할 수 있다. 검증은 생략하지 않는다.
-4. **검증 독립.** 검증 worker는 spec, 완료 기준, 산출물(diff, 파일 경로, 실행 방법)만 받는다. 구현 worker의 추론이나 자기평가는 넘기지 않는다.
-5. **자립하는 brief.** worker는 이 대화를 보지 못한다. brief 하나만 읽고 일할 수 있게 목표, 범위, 바꿔도 되는 것과 안 되는 것, 완료 기준, 보고 형식을 적는다.
-6. **검증 방법은 task마다.** 각 task의 완료 기준과 확인 방법은 plan에 적는다. 특정 방법론(TDD 등)을 강제하지 않는다.
-7. **Single writer.** plan 파일은 coordinator만 쓴다. worker는 보고만 하고, coordinator가 확인한 뒤 반영한다.
-8. **증거로 완료.** task는 완료 기준을 채웠다는 증거(검증 결과, 실행 출력)가 plan의 `evidence`에 기록된 뒤에만 `done`이다. worker의 보고만으로는 `done`이 아니다.
+2. **승인된 plan.** 프로젝트 파일을 바꾸기 전에 plan 파일이 있고 `status: approved`여야 한다. 승인 전에는 읽기, 조사, 설계 초안만 한다. `approved`로 바꾸는 건 사용자가 대화에서 plan을 승인한 뒤뿐이고, 그때 승인 시점과 사용자의 말을 Decisions에 그대로 적는다.
+3. **의존성과 gate.** task는 `depends`의 task가 모두 `done`일 때만 시작한다. `gate: user`인 task는 끝나면 멈추고 사용자 확인을 받는다. 확인받은 시점과 사용자의 말을 Decisions에 적은 뒤에야 `done`이다.
+4. **위임은 필요할 때 한다.** 역할을 미리 나눠 worker에게 배정하지 않는다. 일을 진행하다가 context를 나누는 편이 낫다고 판단될 때 떼어낸다. 그 판단 근거는 `delegation.md`에 있고, 위임을 고민할 때 읽는다. 이유: handoff마다 맥락이 요약되며 빠지고 비용이 늘지만, 한 context에 양이 너무 많거나 서로 다른 목적의 사고가 섞이면 원래 goal을 잃는다.
+5. **끝난 작업은 만들지 않은 쪽이 한 번 검사한다.** 사소하지 않은 작업이 끝나면, 그 작업을 만들지 않은 fresh context가 spec, 완료 기준, 산출물(diff, 파일 경로, 실행 방법)만 받아 완료 기준을 검사한다. 만든 쪽의 추론이나 자기평가는 넘기지 않고, 중간 단계마다 다시 확인하지 않는다. 이유: 자기 작업을 자기가 채점하면 놓치는 게 생기지만, 반복 확인은 비용만 늘린다.
+6. **자립하는 brief.** worker는 이 대화를 보지 못한다. brief 하나만 읽고 일할 수 있게 목표, 범위, 바꿔도 되는 것과 안 되는 것, 완료 기준, 보고 형식을 적는다.
+7. **검증 방법은 task마다.** 각 task의 완료 기준과 확인 방법은 plan에 적는다. 특정 방법론(TDD 등)을 강제하지 않는다.
+8. **Single writer.** plan 파일은 coordinator만 쓴다. worker는 보고만 하고, coordinator가 확인한 뒤 반영한다.
+9. **증거로 완료.** task는 완료 기준을 채웠다는 증거(검증 결과, 실행 출력)가 plan의 `evidence`에 기록된 뒤에만 `done`이다. worker의 보고만으로는 `done`이 아니다.
 
 ## Plan 파일
 
@@ -24,7 +25,7 @@ description: 사용자가 작업(구현, 수정, 리팩터링, 조사, 문서 �
 
 ```markdown
 # <작업 제목>
-status: draft          # draft → approved (사용자만) → done | dropped
+status: draft          # draft → approved (사용자 승인 후) → done | dropped
 goal: <무엇을, 왜>
 repo: <저장소 경로>    base: <시작 commit>
 
@@ -41,13 +42,14 @@ repo: <저장소 경로>    base: <시작 commit>
 - <날짜> <결정과 이유>
 ```
 
-task의 `status`는 `pending`, `running`, `blocked`, `done`, `failed` 중 하나다.
+task의 `status`는 `pending`, `running`, `blocked`, `done`, `failed` 중 하나다. `worker`에는 누가 했는지 적는다. 직접 했으면 `coordinator`, 별도 세션 worker면 그 session id까지 적는다(retro가 그 세션의 비용과 행동도 함께 본다).
 
 ## Worker 실행 (Claude Code)
 
-harness에 따라 바뀌는 건 이 섹션뿐이다.
+harness에 따라 바뀌는 건 이 섹션뿐이다. 위임할지, 어떤 형태로 떼어낼지는 `delegation.md`를 보고 정한다. 여기서는 떼어내는 방법만 다룬다.
 
-- worker는 Agent 도구로 띄운다. prompt에는 brief 파일 경로와 보고 형식만 준다.
+- 결과만 필요한 worker는 Agent 도구로 띄운다. prompt에는 brief 파일 경로와 보고 형식만 준다.
+- 사용자가 지켜보거나 중간에 말을 걸 수 있어야 하는 worker는 Rex 탭에 별도 Claude 세션으로 띄운다: `rex window new -c <작업 폴더> --focus=false <label> -- claude "<brief 경로>를 읽고 작업해라"`. brief에는 끝나면 SendMessage로 coordinator 세션(이름은 ListAgents로 확인)에 보고하라고 적고, coordinator는 SendMessage의 `notify_when_idle`로 idle 알림을 걸어 둔다. 수정 요청도 같은 worker에게 SendMessage로 보낸다.
 - 프로젝트 파일을 바꾸는 worker는 `isolation: "worktree"`로 띄운다. 검증이 끝난 뒤 그 결과를 사용자의 작업 브랜치에 합치는 건 coordinator가 한다.
 - 서로 의존하지 않는 task는 한 번에 띄운다. worker가 끝나면 알림이 오므로 기다리는 동안 polling하지 않는다.
 - 보고 형식: `completed`, `failed`, `blocked` 중 하나, 한 문단 요약, 바꾼 파일, 실행한 확인과 그 결과, 남은 위험.
