@@ -51,7 +51,7 @@ harness를 바꿀 때 그대로 쓰는 것과 다시 쓰는 것은 이렇게 나
 ```
 harness 독립: Claude Code를 바꿔도 그대로 쓴다
   정책        skills/coordinator/SKILL.md invariant, delegation.md
-  상태        ~/.local/state/atm/<project>/ 의 plan과 brief
+  상태        ~/.local/state/qua/<project>/ 의 plan과 brief
   평가(판단)  skills/retro/SKILL.md
 ──────────────────────────────────────────────────────────
 harness 의존: 바꿀 때 다시 쓴다

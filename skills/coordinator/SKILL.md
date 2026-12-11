@@ -23,7 +23,7 @@ coordinator가 맡긴 brief를 받아 띄워진 worker(subagent 포함)라면 co
 
 ## Plan 파일
 
-위치는 `~/.local/state/atm/<project>/<YYYYMMDD>-<slug>.md`이다. `<project>`는 작업 중인 git 저장소의 최상위 폴더 이름이다. 작업 중인 저장소 안에는 쓰지 않는다. brief와 설계 산출물도 같은 폴더에 `<YYYYMMDD>-<slug>.<task id>.md`로 둔다.
+위치는 `~/.local/state/qua/<project>/<YYYYMMDD>-<slug>.md`이다. `<project>`는 작업 중인 git 저장소의 최상위 폴더 이름이다. 작업 중인 저장소 안에는 쓰지 않는다. brief와 설계 산출물도 같은 폴더에 `<YYYYMMDD>-<slug>.<task id>.md`로 둔다.
 
 ```markdown
 # <작업 제목>
