@@ -60,7 +60,7 @@ harness 의존: 바꿀 때 다시 쓴다
   평가(입력)  skills/retro/scripts/timeline.py
 ```
 
-계층별 현재 상태는 [#6](https://github.com/gyutato/ATM/issues/6)과 milestone에서 추적한다. GitHub issue는 이 계층에 속하지 않는다. 작업별 plan은 상태 계층에, QUA 자체의 개발 진행은 issue에 둔다.
+계층별 현재 상태는 [#6](https://github.com/gyutato/QUA/issues/6)과 milestone에서 추적한다. GitHub issue는 이 계층에 속하지 않는다. 작업별 plan은 상태 계층에, QUA 자체의 개발 진행은 issue에 둔다.
 
 ## 설계 원칙
 
@@ -90,7 +90,7 @@ ln -s "$PWD/skills/retro" ~/.claude/skills/retro
 
 ## 진행 상황
 
-운영 방침과 단계(milestone)는 [#6](https://github.com/gyutato/ATM/issues/6)에 정리되어 있다.
+운영 방침과 단계(milestone)는 [#6](https://github.com/gyutato/QUA/issues/6)에 정리되어 있다.
 
 ## 출처
 
