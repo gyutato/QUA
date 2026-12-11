@@ -4,13 +4,51 @@ agent에게 맡기는 작업이 항상 같은 틀을 거치게 하는 환경이�
 
 ## 구성
 
-| 계층 | 위치 | harness 의존 |
-|---|---|---|
-| 정책 | `skills/coordinator/SKILL.md`의 불변식, `delegation.md`의 위임 판단 근거 | 없음 |
-| 상태 | plan 파일, `~/.local/state/atm/<project>/` (plain markdown) | 없음 |
-| 실행 | `SKILL.md`의 "Worker 실행" 섹션 | 있음 (현재 Claude Code) |
-| 기본 경로 | `~/.claude/CLAUDE.md`의 한 줄 | 있음 (현재 Claude Code) |
-| 평가 | `skills/retro/SKILL.md`, `skills/retro/scripts/timeline.py` | `timeline.py`만 있음 (Claude Code transcript 형식) |
+다섯 계층으로 나뉜다. 작업 하나는 아래처럼 계층을 지나고, 평가 결과는 사용자 승인을 거쳐 정책으로 돌아간다.
+
+```
+사용자 요청
+  │
+  ▼
+[기본 경로]  모든 작업을 coordinator로 보낸다
+  │
+  ▼
+[정책]       불변식 9개: 무엇이 성립해야 하나
+             delegation.md: 언제 context를 나누나
+  │
+  │  coordinator가 plan을 쓰고 task를 연다
+  ▼
+[상태]       plan 파일: task 표(depends, gate, status, worker, evidence),
+             완료 기준, Decisions
+             brief 파일: worker가 받는 유일한 입력
+  │                                   ▲
+  │ brief 경로                        │ 보고 (plan에는 coordinator만 쓴다)
+  ▼                                   │
+[실행]       subagent, 별도 세션 worker ┘
+  │
+  │  Claude Code가 transcript를 남긴다
+  ▼
+[평가]       timeline.py → retro 보고 → SKILL.md 수정 제안
+  │
+  │  사용자 승인
+  └────────► [정책]으로 돌아간다 (loop)
+```
+
+harness를 바꿀 때 그대로 쓰는 것과 다시 쓰는 것은 이렇게 나뉜다.
+
+```
+harness 독립: Claude Code를 바꿔도 그대로 쓴다
+  정책        skills/coordinator/SKILL.md 불변식, delegation.md
+  상태        ~/.local/state/atm/<project>/ 의 plan과 brief
+  평가(판단)  skills/retro/SKILL.md
+──────────────────────────────────────────────────────────
+harness 의존: 바꿀 때 다시 쓴다
+  실행        SKILL.md의 "Worker 실행" 섹션
+  기본 경로   ~/.claude/CLAUDE.md 한 줄, skills symlink
+  평가(입력)  skills/retro/scripts/timeline.py
+```
+
+계층별 현재 상태는 [#6](https://github.com/gyutato/ATM/issues/6)과 milestone에서 추적한다. GitHub issue는 이 계층에 속하지 않는다. 작업별 plan은 상태 계층에, ATM 자체의 개발 진행은 issue에 둔다.
 
 ## 설계 원칙
 
