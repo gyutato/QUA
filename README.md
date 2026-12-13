@@ -82,10 +82,12 @@ ln -s "$PWD/skills/coordinator" ~/.claude/skills/coordinator
 ln -s "$PWD/skills/retro" ~/.claude/skills/retro
 ```
 
-모든 작업에 기본으로 적용하려면 `~/.claude/CLAUDE.md`에 한 줄을 더한다.
+모든 작업에 기본으로 적용하려면 `~/.claude/CLAUDE.md`에 아래 블록을 더한다. 앞뒤 주석은 QUA가 넣은 부분의 경계다. 고치거나 걷어낼 때 이 사이만 건드리면 같은 파일의 다른 지침은 그대로 남는다.
 
 ```markdown
+<!-- BEGIN QUA default path -->
 - 작업을 받으면 coordinator skill을 따른다. coordinator가 맡긴 brief로 띄워진 worker(subagent 포함)는 예외다.
+<!-- END QUA default path -->
 ```
 
 ## 진행 상황
