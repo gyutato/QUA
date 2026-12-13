@@ -60,6 +60,8 @@ harness 의존: 바꿀 때 다시 쓴다
   평가(입력)  skills/retro/scripts/timeline.py
 ```
 
+작업 한 건이 이 계층을 요청부터 merge, retro까지 어떻게 지나는지는 [`examples/csv-export/`](examples/csv-export/)의 가상 시나리오에 있다. 단계별 도식 페이지와, 끝났을 때 남는 plan과 brief 견본이 함께 있다.
+
 계층별 현재 상태는 [#6](https://github.com/gyutato/QUA/issues/6)과 milestone에서 추적한다. GitHub issue는 이 계층에 속하지 않는다. 작업별 plan은 상태 계층에, QUA 자체의 개발 진행은 issue에 둔다.
 
 ## 설계 원칙
