@@ -1,0 +1,26 @@
+#!/bin/sh
+# QUA 명령. install.sh가 ~/.local/bin/qua로 symlink한다.
+#   qua update   받은 저장소를 pull하고 install.sh를 다시 실행한다.
+set -eu
+
+# symlink를 따라가 저장소 위치를 찾는다(readlink -f가 없는 환경도 있어 직접 따라간다).
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink -- "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=$(dirname -- "$self")/$link ;;
+  esac
+done
+qua=$(cd -- "$(dirname -- "$self")/.." >/dev/null && pwd)
+
+case ${1:-} in
+  update)
+    git -C "$qua" pull --ff-only
+    sh "$qua/install.sh"
+    ;;
+  *)
+    echo "사용법: qua update" >&2
+    exit 1
+    ;;
+esac

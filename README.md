@@ -81,7 +81,7 @@ harness 의존: 바꿀 때 다시 쓴다
 git clone https://github.com/gyutato/QUA.git ~/.qua && sh ~/.qua/install.sh
 ```
 
-`~/.qua`에 받는다. 무엇이 설치되는지, 다른 위치에 받는 법과 업데이트하는 법은 [`INSTALL.md`](INSTALL.md)에 있다.
+`~/.qua`에 받는다. 원본의 수정을 받아 오려면 `qua update`를 실행한다. 무엇이 설치되는지, 다른 위치에 받는 법, 업데이트가 하는 일은 [`INSTALL.md`](INSTALL.md)에 있다.
 
 ## 진행 상황
 

@@ -1,6 +1,7 @@
 #!/bin/sh
 # QUA 설치. 이 저장소의 skill을 ~/.claude/skills에 symlink로 걸고,
-# ~/.claude/CLAUDE.md에 기본 경로 블록이 없으면 덧붙인다. 다시 실행해도 결과가 같다.
+# ~/.claude/CLAUDE.md에 기본 경로 블록이 없으면 덧붙이고,
+# qua 명령을 ~/.local/bin에 건다. 다시 실행해도 결과가 같다.
 set -eu
 
 qua=$(cd -- "$(dirname -- "$0")" >/dev/null && pwd)
@@ -23,5 +24,18 @@ if ! grep -qF "$begin" "$md" 2>/dev/null; then
   printf '%s\n' "$block" >> "$md"
   echo "기본 경로 블록을 $md 에 더했다"
 fi
+
+# ~/.local/bin은 다른 도구와 같이 쓰는 폴더라, symlink가 아닌 qua가 이미 있으면 덮어쓰지 않는다.
+bin="$HOME/.local/bin/qua"
+mkdir -p "$HOME/.local/bin"
+if [ -e "$bin" ] && [ ! -L "$bin" ]; then
+  echo "$bin 이 이미 있어 qua 명령은 걸지 않았다" >&2
+else
+  ln -sfn "$qua/bin/qua" "$bin"
+fi
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) echo "~/.local/bin이 PATH에 없다. qua 명령을 쓰려면 shell 설정에 export PATH=\"\$HOME/.local/bin:\$PATH\"를 더한다" ;;
+esac
 
 echo "QUA 설치 완료: $qua"
