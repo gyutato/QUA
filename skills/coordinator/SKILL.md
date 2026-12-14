@@ -52,17 +52,29 @@ task를 나누거나 직접 하기로 한 판단은 Decisions에 한 줄로 남�
 
 ## Worker 실행 (Claude Code)
 
-harness와 terminal 환경에 따라 바뀌는 건 이 섹션뿐이다. 위임할지, 어떤 형태로 떼어낼지는 `delegation.md`를 보고 정한다. 여기서는 떼어내는 방법만 다룬다.
+harness와 terminal 환경에 따라 바뀌는 건 이 섹션뿐이다. 위임할지, 어떤 형태로 떼어낼지는 `delegation.md`를 보고 정한다. 여기서는 떼어내는 방법만 다룬다. terminal 환경마다 다른 명령은 아래 "terminal 환경별 명령"에 모은다.
 
 - 결과만 필요한 worker는 Agent 도구로 띄운다. prompt에는 "coordinator가 맡긴 brief <경로>를 읽고 작업해라"와 보고 형식만 준다. `subagent_type`은 보통 general-purpose를 쓴다. 읽기만 하는 일에는 tool이 제한된 Explore를 써도 되지만, Plan처럼 역할이 붙은 type은 쓰지 않는다.
-- 사용자가 지켜보거나 중간에 말을 걸 수 있어야 하는 worker는 별도 Claude 세션으로 띄운다. 별도 세션은 `claude --bg`(background session)로 띄우지 않고 사용자가 쓰는 terminal 환경의 tab이나 pane에 띄운다. background session은 사용자가 한눈에 볼 수 없기 때문이다. tab과 pane 중 무엇을 쓸지는 그때마다 정한다. pane은 coordinator 옆에 함께 보이지만 화면을 나눠 쓰므로 몇 개만 둘 수 있고, tab은 개수에 덜 묶이고 화면을 통째로 쓰지만 전환해야 보인다. `--session-id`로 정해 준 id를 plan의 `worker` 칸에 적는다. brief에는 끝나면 SendMessage로 coordinator 세션(이름은 ListAgents로 확인)에 보고하라고 적고, coordinator는 SendMessage의 `notify_when_idle`로 idle 알림을 걸어 둔다. 아래에서 `<prompt>`는 "coordinator가 맡긴 brief <경로>를 읽고 작업해라"다.
-  - Rex(`$REX_BLOCK`이 있다): tab은 `rex window new -c <작업 폴더> --focus=false --json <label> -- claude --session-id <uuid> "<prompt>"`, pane은 `rex split -b "$REX_BLOCK" -c <작업 폴더> --label <label> --focus=false --json -- claude --session-id <uuid> "<prompt>"`로 연다.
-  - 다른 환경(Orca 등): 그 환경의 CLI 도움말에서 tab과 pane에 해당하는 단위를 찾아 같은 방식으로 쓴다.
-  - tab도 pane도 열 수 없는 환경이면 사용자에게 그렇다고 알리고 `claude --bg`로 띄운 뒤, `--bg`가 출력한 id로 `claude attach <id>`를 실행하면 붙어 볼 수 있다고 알려 준다.
+- 사용자가 지켜보거나 중간에 말을 걸 수 있어야 하는 worker는 별도 Claude 세션으로 띄운다. 별도 세션은 `claude --bg`(background session)로 띄우지 않고 사용자가 쓰는 terminal 환경의 tab이나 pane에 띄운다. background session은 사용자가 한눈에 볼 수 없기 때문이다. tab과 pane 중 무엇을 쓸지는 그때마다 정한다. pane은 coordinator 옆에 함께 보이지만 화면을 나눠 쓰므로 몇 개만 둘 수 있고, tab은 개수에 덜 묶이고 화면을 통째로 쓰지만 전환해야 보인다. `--session-id`로 정해 준 id를 plan의 `worker` 칸에 적는다. brief에는 끝나면 SendMessage로 coordinator 세션(이름은 ListAgents로 확인)에 보고하라고 적고, coordinator는 SendMessage의 `notify_when_idle`로 idle 알림을 걸어 둔다. 여는 명령은 아래 "terminal 환경별 명령"에 있다.
 - 프로젝트 파일을 바꾸는 worker는 자기 worktree에서 일한다. Agent 도구는 `isolation: "worktree"`로 띄우고, 별도 세션은 `claude -w <이름> ...`으로 띄운다(`<저장소>/.claude/worktrees/<이름>`, branch `worktree-<이름>`). 검증이 끝난 뒤 그 결과를 사용자의 작업 브랜치에 합치는 건 coordinator가 한다.
 - 서로 의존하지 않는 task는 한 번에 띄운다. worker가 끝나면 알림이 오므로 기다리는 동안 polling하지 않는다.
-- 수정 요청은 결과가 검사를 통과할 때까지 같은 worker에게 SendMessage로 보낸다. 그 뒤 닫는다. Rex tab은 `rex window close <window id>`, pane은 `rex block close <block id>`로 닫는다(id는 띄울 때의 `--json` 출력이나 `rex window ls`, `rex block ls`로 확인한다. `rex split` 출력의 `anchor_id`는 coordinator 자신의 pane이고, 새 pane은 `block_ids[0]`이다). background session은 같은 id로 `claude stop <id>`를 실행해 닫는다. Agent 도구 subagent는 결과를 돌려주면 끝나므로 다시 부르지 않으면 된다.
+- 수정 요청은 결과가 검사를 통과할 때까지 같은 worker에게 SendMessage로 보낸다. 그 뒤 닫는다. tab과 pane은 띄울 때 받은 id로 그 환경의 닫는 명령(아래 "terminal 환경별 명령")을 실행해 닫는다. background session은 같은 id로 `claude stop <id>`를 실행해 닫는다. Agent 도구 subagent는 결과를 돌려주면 끝나므로 다시 부르지 않으면 된다.
 - 보고 형식: `completed`, `failed`, `blocked` 중 하나, 한 문단 요약, 바꾼 파일, 실행한 확인과 그 결과, 지시와 다르게 판단한 곳과 그 이유, 남은 위험.
+
+### terminal 환경별 명령
+
+`<prompt>`는 "coordinator가 맡긴 brief <경로>를 읽고 작업해라"다. 어느 환경인지는 각 항목의 환경 변수로 안다.
+
+- **Rex** (`$REX_BLOCK`이 있다)
+  - tab: `rex window new -c <작업 폴더> --focus=false --json <label> -- claude --session-id <uuid> "<prompt>"`
+  - pane: `rex split -b "$REX_BLOCK" -c <작업 폴더> --label <label> --focus=false --json -- claude --session-id <uuid> "<prompt>"`
+  - 닫기: tab은 `rex window close <window id>`, pane은 `rex block close <block id>`. id는 띄울 때의 `--json` 출력이나 `rex window ls`, `rex block ls`로 확인한다. `rex split` 출력의 `anchor_id`는 coordinator 자신의 pane이고, 새 pane은 `block_ids[0]`이다.
+- **Orca** (`$ORCA_TERMINAL_HANDLE`이 있다). 아래 명령은 공식 문서와 소스로만 확인했고 실행해 본 적은 없다. 처음 쓸 때 `orca terminal create --help` 등으로 flag를 확인한다. `$ORCA_CLI_COMMAND`가 있으면 `orca` 대신 그 값을 쓴다(Linux에서는 Orca가 관리하지 않는 PATH의 `orca`가 screen reader일 수 있다).
+  - tab: `orca terminal create --title <label> --command "cd '<작업 폴더>' && claude --session-id <uuid> '<prompt>'" --json`. 작업 폴더를 정하는 flag가 없어 `--command`에 `cd`를 넣는다. `--command`는 argv가 아니라 shell에 그대로 입력되므로 문자열 하나로 quoting한다. 출력의 `result.terminal.surface`가 `background`이면 사용자 화면에 열리지 않은 것이니 사용자에게 알린다.
+  - pane: `orca terminal split --terminal "$ORCA_TERMINAL_HANDLE" --direction vertical --command "<tab과 같은 명령>" --json`. `vertical`은 좌우로, `horizontal`은 위아래로 나눈다.
+  - 닫기: pane은 `orca terminal close --terminal <handle> --json`, tab 전체는 여기에 `--tab`을 더한다. handle은 띄울 때 출력의 `result.terminal.handle`(tab)이나 `result.split.handle`(pane)이고, Orca가 재시작되면 바뀌므로 그때는 `orca terminal list --json`으로 다시 찾는다. `--terminal`을 빼면 활성 terminal이 닫히는데 그게 coordinator 자신일 수 있으므로 늘 넣는다.
+- **그 밖의 환경**: 그 환경의 CLI 도움말에서 tab과 pane에 해당하는 단위를 찾아 같은 방식으로 쓴다.
+- **tab도 pane도 열 수 없을 때**: 사용자에게 그렇다고 알리고 `claude --bg`로 띄운 뒤, `--bg`가 출력한 id로 `claude attach <id>`를 실행하면 붙어 볼 수 있다고 알려 준다.
 
 ## 사용자에게 보고
 

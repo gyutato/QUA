@@ -15,7 +15,7 @@ description: 사용자가 지난 coordinator 실행(세션)을 돌아보거나 �
   - 줄 종류: `USER` 사용자 발화(작업 도중 끼어든 것 포함), `SAY` 응답 텍스트, `TOOL` tool 호출, `PROMPT` subagent가 받은 prompt, `MSG(...)` 사용자가 아닌 메시지(subagent hand-back, 세션 간 메시지, compaction 요약 등), `CMD`와 `CMD-OUT` 사용자가 직접 실행한 slash command와 그 출력. 사용자 turn은 `USER`만 센다.
   - 잘린 부분이 필요하면 길이를 늘려 다시 뽑거나 transcript jsonl을 직접 grep한다.
   - session id를 모르면 `ls -t ~/.claude/projects/<slug>/*.jsonl`로 최근 세션을 보거나 plan 파일 경로로 grep한다.
-- **별도 세션 worker.** worker가 Rex 탭 같은 별도 세션으로 돌았다면 subagent로 잡히지 않는다. plan의 `worker` 칸에 그 세션 id가 적혀 있으면 그 세션에도 `timeline.py`를 돌려 비용과 행동을 함께 본다. 적혀 있지 않으면 brief 경로로 `grep -l`해 찾는다.
+- **별도 세션 worker.** worker가 terminal의 tab이나 pane에 띄운 별도 세션으로 돌았다면 subagent로 잡히지 않는다. plan의 `worker` 칸에 그 세션 id가 적혀 있으면 그 세션에도 `timeline.py`를 돌려 비용과 행동을 함께 본다. 적혀 있지 않으면 brief 경로로 `grep -l`해 찾는다.
 - **plan 파일.** `~/.local/state/qua/<project>/<YYYYMMDD>-<slug>.md`와 같은 폴더의 brief(`.<task id>.md`).
 - **기준.** `skills/coordinator/SKILL.md`와 `delegation.md`. 실행 뒤에 바뀌었을 수 있으니, 필요하면 `git log`로 실행 당시 내용을 본다. 평가 대상 세션 도중에 커밋 없이 바뀌었다면 git에는 남지 않으니, 실행 당시 내용은 transcript의 Edit/Write 입력에서 확인한다.
 

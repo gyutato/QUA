@@ -80,8 +80,9 @@ harness 의존: 바꿀 때 다시 쓴다
 저장소 최상위에서:
 
 ```sh
-ln -s "$PWD/skills/coordinator" ~/.claude/skills/coordinator
-ln -s "$PWD/skills/retro" ~/.claude/skills/retro
+mkdir -p ~/.claude/skills
+ln -sfn "$PWD/skills/coordinator" ~/.claude/skills/coordinator
+ln -sfn "$PWD/skills/retro" ~/.claude/skills/retro
 ```
 
 모든 작업에 기본으로 적용하려면 `~/.claude/CLAUDE.md`에 아래 블록을 더한다. 앞뒤 주석은 QUA가 넣은 부분의 경계다. 고치거나 걷어낼 때 이 사이만 건드리면 같은 파일의 다른 지침은 그대로 남는다.
