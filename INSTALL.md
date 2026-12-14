@@ -1,6 +1,6 @@
 # QUA 설치
 
-필요한 것: Claude Code, git, python3(retro의 `timeline.py`). 별도 세션 worker를 tab이나 pane에 띄우는 데는 Rex나 Orca 같은 terminal 환경을 쓰지만, 없어도 QUA는 동작한다.
+필요한 것: Claude Code, git, python3(qua-retro의 `timeline.py`). 별도 세션 worker를 tab이나 pane에 띄우는 데는 Rex나 Orca 같은 terminal 환경을 쓰지만, 없어도 QUA는 동작한다.
 
 ## 한 줄 설치
 
@@ -12,12 +12,12 @@ git clone https://github.com/gyutato/QUA.git ~/.qua && sh ~/.qua/install.sh
 
 `install.sh`가 하는 일은 두 가지이고, 다시 실행해도 결과가 같다.
 
-1. `~/.claude/skills/coordinator`, `~/.claude/skills/retro`를 받은 저장소의 `skills/` 아래 폴더로 symlink한다.
+1. `~/.claude/skills/qua`, `~/.claude/skills/qua-retro`를 받은 저장소의 `skills/` 아래 폴더로 symlink한다.
 2. `~/.claude/CLAUDE.md`에 아래 기본 경로 블록이 없으면 끝에 덧붙인다. 모든 작업이 coordinator를 거치게 하는 한 줄이다. 앞뒤 주석은 QUA가 넣은 부분의 경계다. 고치거나 걷어낼 때 이 사이만 건드리면 같은 파일의 다른 지침은 그대로 남는다.
 
 ```markdown
 <!-- BEGIN QUA default path -->
-- 작업을 받으면 coordinator skill을 따른다. coordinator가 맡긴 brief로 띄워진 worker(subagent 포함)는 예외다.
+- 작업을 받으면 qua skill을 따른다. coordinator가 맡긴 brief로 띄워진 worker(subagent 포함)는 예외다.
 <!-- END QUA default path -->
 ```
 

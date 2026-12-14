@@ -1,5 +1,5 @@
 ---
-name: coordinator
+name: qua
 description: 사용자가 작업(구현, 수정, 리팩터링, 조사, 문서 작성 등)을 맡길 때마다 사용한다. coordinator로서 작업 규모를 판단하고, 사소하지 않은 작업은 plan을 세워 사용자 승인을 받은 뒤 진행한다. context를 효율적으로 유지하도록 필요할 때 작업 단위로 worker에게 나눠 맡기고, 끝난 작업은 만들지 않은 쪽이 검사하게 한다. coordinator가 맡긴 brief를 받아 띄워진 worker(subagent 포함)에서는 쓰지 않는다.
 ---
 

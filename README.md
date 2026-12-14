@@ -50,14 +50,14 @@ harness를 바꿀 때 그대로 쓰는 것과 다시 쓰는 것은 이렇게 나
 
 ```
 harness 독립: Claude Code를 바꿔도 그대로 쓴다
-  정책        skills/coordinator/SKILL.md invariant, delegation.md
+  정책        skills/qua/SKILL.md invariant, delegation.md
   상태        ~/.local/state/qua/<project>/ 의 plan과 brief
-  평가(판단)  skills/retro/SKILL.md
+  평가(판단)  skills/qua-retro/SKILL.md
 ──────────────────────────────────────────────────────────
 harness 의존: 바꿀 때 다시 쓴다
   실행        SKILL.md의 "Worker 실행" 섹션
   기본 경로   ~/.claude/CLAUDE.md 한 줄, skills symlink, install.sh
-  평가(입력)  skills/retro/scripts/timeline.py
+  평가(입력)  skills/qua-retro/scripts/timeline.py
 ```
 
 작업 한 건이 이 계층을 요청부터 merge, retro까지 어떻게 지나는지는 [`examples/csv-export/`](examples/csv-export/)의 가상 시나리오에 있다. 단계별 도식 페이지와, 끝났을 때 남는 plan과 brief 견본이 함께 있다.

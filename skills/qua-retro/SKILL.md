@@ -1,11 +1,11 @@
 ---
-name: retro
-description: 사용자가 지난 coordinator 실행(세션)을 돌아보거나 평가해 달라고 할 때 사용한다. 로컬 Claude Code transcript를 압축 timeline으로 뽑아 plan 파일, coordinator SKILL.md와 delegation.md에 대조하고, invariant 위반, 과한 구조, 사용자 개입, 나눈 판단을 보고하고 두 문서의 수정을 제안한다.
+name: qua-retro
+description: 사용자가 지난 coordinator 실행(세션)을 돌아보거나 평가해 달라고 할 때 사용한다. 로컬 Claude Code transcript를 압축 timeline으로 뽑아 plan 파일, qua skill의 SKILL.md와 delegation.md에 대조하고, invariant 위반, 과한 구조, 사용자 개입, 나눈 판단을 보고하고 두 문서의 수정을 제안한다.
 ---
 
 # Retro
 
-지난 실행이 coordinator skill대로 굴러갔는지, 그리고 skill이 일을 도왔는지 방해했는지를 trace로 판단한다. 목적은 coordinator skill의 `SKILL.md`와 `delegation.md`를 고칠 근거를 모으는 것이다. 이 skill은 보고까지만 하고 두 문서는 고치지 않는다.
+지난 실행이 qua skill대로 굴러갔는지, 그리고 skill이 일을 도왔는지 방해했는지를 trace로 판단한다. 목적은 qua skill의 `SKILL.md`와 `delegation.md`를 고칠 근거를 모으는 것이다. 이 skill은 보고까지만 하고 두 문서는 고치지 않는다.
 
 ## 읽을 것
 
@@ -17,7 +17,7 @@ description: 사용자가 지난 coordinator 실행(세션)을 돌아보거나 �
   - session id를 모르면 `ls -t ~/.claude/projects/<slug>/*.jsonl`로 최근 세션을 보거나 plan 파일 경로로 grep한다.
 - **별도 세션 worker.** worker가 terminal의 tab이나 pane에 띄운 별도 세션으로 돌았다면 subagent로 잡히지 않는다. plan의 `worker` 칸에 그 세션 id가 적혀 있으면 그 세션에도 `timeline.py`를 돌려 비용과 행동을 함께 본다. 적혀 있지 않으면 brief 경로로 `grep -l`해 찾는다.
 - **plan 파일.** `~/.local/state/qua/<project>/<YYYYMMDD>-<slug>.md`와 같은 폴더의 brief(`.<task id>.md`).
-- **기준.** coordinator skill 폴더(`<이 skill 폴더>/../coordinator/`)의 `SKILL.md`와 `delegation.md`. 작업 폴더가 QUA 저장소가 아닐 수 있으니 작업 폴더 기준으로 찾지 않는다. 실행 뒤에 바뀌었을 수 있으니, 필요하면 그 폴더의 실제 경로(symlink를 따라간 QUA 저장소 안)에서 `git -C <실제 경로> log`로 실행 당시 내용을 본다. 평가 대상 세션 도중에 커밋 없이 바뀌었다면 git에는 남지 않으니, 실행 당시 내용은 transcript의 Edit/Write 입력에서 확인한다.
+- **기준.** qua skill 폴더(`<이 skill 폴더>/../qua/`)의 `SKILL.md`와 `delegation.md`. 작업 폴더가 QUA 저장소가 아닐 수 있으니 작업 폴더 기준으로 찾지 않는다. 실행 뒤에 바뀌었을 수 있으니, 필요하면 그 폴더의 실제 경로(symlink를 따라간 QUA 저장소 안)에서 `git -C <실제 경로> log`로 실행 당시 내용을 본다. 평가 대상 세션 도중에 커밋 없이 바뀌었다면 git에는 남지 않으니, 실행 당시 내용은 transcript의 Edit/Write 입력에서 확인한다.
 
 ## 보고할 것
 
