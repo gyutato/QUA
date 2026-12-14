@@ -56,7 +56,7 @@ harness 독립: Claude Code를 바꿔도 그대로 쓴다
 ──────────────────────────────────────────────────────────
 harness 의존: 바꿀 때 다시 쓴다
   실행        SKILL.md의 "Worker 실행" 섹션
-  기본 경로   ~/.claude/CLAUDE.md 한 줄, skills symlink
+  기본 경로   ~/.claude/CLAUDE.md 한 줄, skills symlink, install.sh
   평가(입력)  skills/retro/scripts/timeline.py
 ```
 
@@ -77,21 +77,11 @@ harness 의존: 바꿀 때 다시 쓴다
 
 ## 설치
 
-저장소 최상위에서:
-
 ```sh
-mkdir -p ~/.claude/skills
-ln -sfn "$PWD/skills/coordinator" ~/.claude/skills/coordinator
-ln -sfn "$PWD/skills/retro" ~/.claude/skills/retro
+git clone https://github.com/gyutato/QUA.git ~/.qua && sh ~/.qua/install.sh
 ```
 
-모든 작업에 기본으로 적용하려면 `~/.claude/CLAUDE.md`에 아래 블록을 더한다. 앞뒤 주석은 QUA가 넣은 부분의 경계다. 고치거나 걷어낼 때 이 사이만 건드리면 같은 파일의 다른 지침은 그대로 남는다.
-
-```markdown
-<!-- BEGIN QUA default path -->
-- 작업을 받으면 coordinator skill을 따른다. coordinator가 맡긴 brief로 띄워진 worker(subagent 포함)는 예외다.
-<!-- END QUA default path -->
-```
+`~/.qua`에 받는다. 무엇이 설치되는지, 다른 위치에 받는 법과 업데이트하는 법은 [`INSTALL.md`](INSTALL.md)에 있다.
 
 ## 진행 상황
 
