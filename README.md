@@ -2,6 +2,14 @@
 
 agent에게 맡기는 작업이 항상 같은 틀을 거치게 하는 환경이다. coordinator가 작업을 받아 plan을 세우고, context를 효율적으로 유지하도록 필요할 때 worker에게 나눠 맡기며, 끝난 작업은 만들지 않은 쪽이 검사하게 한다.
 
+## 설치
+
+```sh
+git clone https://github.com/gyutato/QUA.git ~/.qua && sh ~/.qua/install.sh
+```
+
+`~/.qua`에 받는다. 원본의 수정을 받아 오려면 `qua update`를 실행한다. 무엇이 설치되는지, 다른 위치에 받는 법, 업데이트가 하는 일은 [`INSTALL.md`](INSTALL.md)에 있다.
+
 ## 구성
 
 다섯 계층으로 나뉜다. 작업 하나는 아래처럼 계층을 지나고, 평가 결과는 사용자 승인을 거쳐 정책으로 돌아간다.
@@ -74,14 +82,6 @@ harness 의존: 바꿀 때 다시 쓴다
 - 사용자는 goal과 그 완료 기준, 사용자가 정할 결정을 승인하고, 어떻게 나눌지는 coordinator가 정한다. 그 판단은 plan에 남겨 retro로 평가한다.
 - harness가 바뀌어도 정책과 상태는 그대로 쓴다. 바꾸는 건 "Worker 실행" 섹션, 기본 경로, `timeline.py`뿐이다.
 - 이미 있는 도구로 되는 건 만들지 않는다.
-
-## 설치
-
-```sh
-git clone https://github.com/gyutato/QUA.git ~/.qua && sh ~/.qua/install.sh
-```
-
-`~/.qua`에 받는다. 원본의 수정을 받아 오려면 `qua update`를 실행한다. 무엇이 설치되는지, 다른 위치에 받는 법, 업데이트가 하는 일은 [`INSTALL.md`](INSTALL.md)에 있다.
 
 ## 진행 상황
 
