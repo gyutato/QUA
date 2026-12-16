@@ -13,7 +13,7 @@ git clone https://github.com/gyutato/QUA.git ~/.qua && sh ~/.qua/install.sh
 `install.sh`가 하는 일은 세 가지이고, 다시 실행해도 결과가 같다.
 
 1. `~/.claude/skills/qua`, `~/.claude/skills/qua-retro`를 받은 저장소의 `skills/` 아래 폴더로 symlink한다.
-2. `~/.claude/CLAUDE.md`에 아래 기본 경로 블록이 없으면 끝에 덧붙인다. 사소하지 않은 작업을 처음 받았을 때 QUA로 진행할지 세션마다 한 번 묻게 하는 한 줄이다. 앞뒤 주석은 QUA가 넣은 부분의 경계다. 고치거나 걷어낼 때 이 사이만 건드리면 같은 파일의 다른 지침은 그대로 남는다.
+2. `~/.claude/CLAUDE.md`에 아래 기본 경로 블록이 없으면 끝에 덧붙이고, 있는데 문구가 다르면 블록만 새 문구로 바꾼다. 사소하지 않은 작업을 처음 받았을 때 QUA로 진행할지 세션마다 한 번 묻게 하는 한 줄이다. 앞뒤 주석은 QUA가 관리하는 부분의 경계다. 이 사이를 직접 고치면 다음 설치나 업데이트 때 덮어쓰이므로, 따로 더할 지침은 블록 밖에 적는다. 블록 밖의 지침은 건드리지 않는다.
 
 ```markdown
 <!-- BEGIN QUA default path -->
@@ -35,4 +35,4 @@ qua update
 
 받은 저장소를 `git pull --ff-only`하고 `install.sh`를 다시 실행한다. 쓰는 컴퓨터의 저장소에도 따로 고친 것이 있어 갈라졌다면 merge하지 않고 멈추니, 그 저장소에서 직접 정리한다. `qua` 명령을 쓸 수 없으면 `git -C ~/.qua pull && sh ~/.qua/install.sh`와 같다.
 
-skill은 symlink라 pull만으로 내용이 바뀌고, 새로 켠 Claude Code 세션부터 반영된다. 기본 경로 블록의 문구가 바뀐 경우에는 `~/.claude/CLAUDE.md`에서 경계 주석 두 줄까지 포함해 블록을 지우고 `install.sh`를 다시 실행한다. 주석이 남아 있으면 `install.sh`는 블록이 이미 있다고 보고 건너뛴다.
+skill은 symlink라 pull만으로 내용이 바뀌고, 새로 켠 Claude Code 세션부터 반영된다. 기본 경로 블록의 문구가 바뀌었으면 `install.sh`가 `~/.claude/CLAUDE.md`의 블록도 새 문구로 바꾼다.

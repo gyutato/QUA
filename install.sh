@@ -1,6 +1,6 @@
 #!/bin/sh
 # QUA 설치. 이 저장소의 skill을 ~/.claude/skills에 symlink로 걸고,
-# ~/.claude/CLAUDE.md에 기본 경로 블록이 없으면 덧붙이고,
+# ~/.claude/CLAUDE.md에 기본 경로 블록을 덧붙이거나 새 문구로 바꾸고,
 # qua 명령을 ~/.local/bin에 건다. 다시 실행해도 결과가 같다.
 set -eu
 
@@ -14,15 +14,31 @@ ln -sfn "$qua/skills/qua-retro" "$HOME/.claude/skills/qua-retro"
 begin='<!-- BEGIN QUA default path -->'
 end='<!-- END QUA default path -->'
 md="$HOME/.claude/CLAUDE.md"
+block=$(sed -n "/^$begin\$/,/^$end\$/p" "$qua/INSTALL.md")
+if [ -z "$block" ]; then
+  echo "INSTALL.md에서 기본 경로 블록을 찾지 못했다" >&2
+  exit 1
+fi
 if ! grep -qF "$begin" "$md" 2>/dev/null; then
-  block=$(sed -n "/^$begin\$/,/^$end\$/p" "$qua/INSTALL.md")
-  if [ -z "$block" ]; then
-    echo "INSTALL.md에서 기본 경로 블록을 찾지 못했다" >&2
-    exit 1
-  fi
   if [ -s "$md" ]; then printf '\n' >> "$md"; fi
   printf '%s\n' "$block" >> "$md"
   echo "기본 경로 블록을 $md 에 더했다"
+else
+  current=$(sed -n "/^$begin\$/,/^$end\$/p" "$md")
+  # 끝 주석이 없으면 어디까지가 블록인지 알 수 없어, 다른 지침을 지우지 않도록 멈춘다.
+  if [ "$(printf '%s\n' "$current" | tail -n 1)" != "$end" ]; then
+    echo "$md 의 기본 경로 블록 경계가 깨져 있어 고치지 않았다. 블록을 지우고 다시 실행한다" >&2
+    exit 1
+  fi
+  if [ "$current" != "$block" ]; then
+    new=$(block=$block begin=$begin end=$end awk '
+      $0 == ENVIRON["begin"] { print ENVIRON["block"]; skip = 1 }
+      !skip { print }
+      $0 == ENVIRON["end"] { skip = 0 }
+    ' "$md")
+    printf '%s\n' "$new" > "$md"
+    echo "$md 의 기본 경로 블록을 새 문구로 바꿨다"
+  fi
 fi
 
 # ~/.local/bin은 다른 도구와 같이 쓰는 폴더라, symlink가 아닌 qua가 이미 있으면 덮어쓰지 않는다.
