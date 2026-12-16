@@ -13,11 +13,11 @@ git clone https://github.com/gyutato/QUA.git ~/.qua && sh ~/.qua/install.sh
 `install.sh`가 하는 일은 세 가지이고, 다시 실행해도 결과가 같다.
 
 1. `~/.claude/skills/qua`, `~/.claude/skills/qua-retro`를 받은 저장소의 `skills/` 아래 폴더로 symlink한다.
-2. `~/.claude/CLAUDE.md`에 아래 기본 경로 블록이 없으면 끝에 덧붙인다. 모든 작업이 coordinator를 거치게 하는 한 줄이다. 앞뒤 주석은 QUA가 넣은 부분의 경계다. 고치거나 걷어낼 때 이 사이만 건드리면 같은 파일의 다른 지침은 그대로 남는다.
+2. `~/.claude/CLAUDE.md`에 아래 기본 경로 블록이 없으면 끝에 덧붙인다. 사소하지 않은 작업을 처음 받았을 때 QUA로 진행할지 세션마다 한 번 묻게 하는 한 줄이다. 앞뒤 주석은 QUA가 넣은 부분의 경계다. 고치거나 걷어낼 때 이 사이만 건드리면 같은 파일의 다른 지침은 그대로 남는다.
 
 ```markdown
 <!-- BEGIN QUA default path -->
-- 작업을 받으면 qua skill을 따른다. coordinator가 맡긴 brief로 띄워진 worker(subagent 포함)는 예외다.
+- 여러 단계이거나 설계 판단이 필요한 작업을 세션에서 처음 받으면, qua skill을 불러오기 전에 "QUA로 진행할까요?"라고 한 번만 묻는다. 승낙하면 그 세션은 qua skill을 따른다. 거절하면 그 세션에서는 다시 묻지 않고, qua skill 없이 평소대로 작업한다. 그보다 작은 작업은 묻지 않고 바로 한다. 사용자가 직접 QUA를 쓰자고 하면 묻지 않고 따른다. coordinator가 맡긴 brief로 띄워진 worker(subagent 포함)는 예외다.
 <!-- END QUA default path -->
 ```
 

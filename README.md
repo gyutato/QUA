@@ -1,6 +1,6 @@
 # QUA
 
-agent에게 맡기는 작업이 항상 같은 틀을 거치게 하는 환경이다. coordinator가 작업을 받아 plan을 세우고, context를 효율적으로 유지하도록 필요할 때 worker에게 나눠 맡기며, 끝난 작업은 만들지 않은 쪽이 검사하게 한다.
+사용자가 QUA로 진행하기로 한 작업이 항상 같은 틀을 거치게 하는 환경이다. coordinator가 작업을 받아 plan을 세우고, context를 효율적으로 유지하도록 필요할 때 worker에게 나눠 맡기며, 끝난 작업은 만들지 않은 쪽이 검사하게 한다.
 
 ## 설치
 
@@ -18,7 +18,7 @@ git clone https://github.com/gyutato/QUA.git ~/.qua && sh ~/.qua/install.sh
 사용자 요청
   │
   ▼
-[기본 경로]  모든 작업을 coordinator로 보낸다
+[기본 경로]  사소하지 않은 작업이면 세션마다 한 번 묻고, 승낙하면 coordinator로 보낸다
   │
   ▼
 [정책]       invariant 9개: 무엇이 성립해야 하나
