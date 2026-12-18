@@ -30,6 +30,7 @@ type Entry = {
   status: 'running' | 'idle' | 'done'
   startedAt: number
   updatedAt: number
+  cwd?: string
 }
 
 const keyOf = (id: string) => `session:${id}`
@@ -287,6 +288,7 @@ const report = async ($: EngineInterface, status: Entry['status'], id?: string) 
     status,
     startedAt: before?.startedAt ?? now,
     updatedAt: now,
+    cwd: await $.session.root(),
   }
 
   await $.store.set(keyOf(own), entry)
@@ -348,9 +350,9 @@ const readSessions = async ($: EngineInterface, own: string) => {
     const entry = (await $.store.get(key)) as Entry | undefined
     if (!entry || lineage.includes(entry.id)) continue
     if (!lineage.includes(entry.parent) && !workers.includes(entry.id.slice(0, 8))) continue
-    const { id, title, startedAt } = entry
+    const { id, title, startedAt, cwd } = entry
     const status = entry.status === 'running' && now - entry.updatedAt > LOST_MS ? 'lost' : entry.status
-    found.push({ id, kind: 'session', title, status, startedAt })
+    found.push({ id, kind: 'session', title, status, startedAt, cwd })
   }
 
   if (!isSame(found, await read($, sessions))) await update($, sessions, () => found)
@@ -442,6 +444,29 @@ const sync = async ($: EngineInterface) => {
   await readPlan($).catch(() => undefined)
   await readAgents($).catch(() => undefined)
   await readSessions($, now.id).catch(() => undefined)
+}
+
+/**
+ * 사용자의 terminal 환경에서 새 tab에 세션을 이어 여는 명령. qua skill의 "terminal 환경별 명령"과
+ * 같은 CLI를 쓴다. Orca 쪽은 문서로만 확인했다. tab을 열 수 없는 환경이면 undefined다.
+ */
+const tabOpener = async ($: EngineInterface) => {
+  // rex가 물려받은 환경 변수는 오래됐을 수 있어(daemon이 띄운 세션), 어느 세션인지 직접 넘긴다.
+  const block = await $.env.get('REX_BLOCK')
+  if (block) {
+    return (cwd: string, label: string, id: string) => [
+      'rex', 'window', 'new', '-s', block, '-c', cwd, label, '--', 'claude', '--resume', id,
+    ]
+  }
+  if (await $.env.get('ORCA_TERMINAL_HANDLE')) {
+    const orca = (await $.env.get('ORCA_CLI_COMMAND')) || 'orca'
+    return (cwd: string, label: string, id: string) => [
+      orca, 'terminal', 'create', '--title', label,
+      '--command', `cd '${cwd.replaceAll("'", `'\\''`)}' && claude --resume ${id}`,
+    ]
+  }
+
+  return undefined
 }
 
 const isShown = async ($: EngineInterface) => (await $.ui.panes()).some(pane => pane.id === PANE.id && pane.isShown)
@@ -579,7 +604,20 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE.id }, async ($, e) => {
     const now = await read($, here)
 
+    const argvOf = await tabOpener($)
+
     return draw($.ui.resolve(e), {
+      onOpen:
+        argvOf &&
+        (async (branch, surface) => {
+          const label = branch.title || branch.id.slice(0, 8)
+          const ran = await $.process.run(argvOf(branch.cwd ?? now.cwd, label, branch.id)).catch(() => undefined)
+          if (ran?.exitCode === 0) return $.ui.toast(`새 tab에서 열었습니다: ${label}`)
+
+          // tab을 못 열면 사용자가 직접 붙여 넣을 수 있게 명령을 건넨다.
+          await $.ui.copy({ text: `claude --resume ${branch.id}`, surface })
+          return $.ui.toast('새 tab을 열지 못해 resume 명령을 복사했습니다')
+        }),
       here: now,
       home: (await $.env.get('HOME')) ?? '',
       isBusy: await read($, isBusy),

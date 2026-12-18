@@ -1,4 +1,4 @@
-import type { ElementTable } from 'claude-code'
+import type { ElementTable, RenderSurface } from 'claude-code'
 
 import type { Branch, Here, Plan, Task, Work } from '../types'
 
@@ -84,10 +84,12 @@ export type View = {
   now: number
   columns: number
   scheme: Scheme
+  /** 갈라진 세션을 새 tab에서 이어 연다. tab을 열 수 없는 terminal 환경이면 없다. */
+  onOpen?: (branch: Branch, surface: RenderSurface | undefined) => Promise<unknown>
 }
 
-export const draw = ({ Box, Text }: Pick<ElementTable, 'Box' | 'Text'>, view: View) => {
-  const { here, home, isBusy, works, branches, plan, now, columns } = view
+export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 'Button'>, view: View) => {
+  const { here, home, isBusy, works, branches, plan, now, columns, onOpen } = view
   const colors = PALETTES[view.scheme]
   const path = home !== '' && (here.cwd === home || here.cwd.startsWith(`${home}/`)) ? `~${here.cwd.slice(home.length)}` : here.cwd
   const busy = lookOf(isBusy ? 'running' : 'idle', colors)
@@ -126,7 +128,14 @@ export const draw = ({ Box, Text }: Pick<ElementTable, 'Box' | 'Text'>, view: Vi
                 <Text color={look.color}>{` ${look.mark}`}</Text>
                 {` ${branch.title || '(작업 이름 없음)'}`}
               </Text>,
-              <Text color={lane}>{branch.kind === 'agent' ? 'agent' : branch.id.slice(0, 8)}</Text>,
+              // 돌고 있는 세션을 또 열면 같은 세션이 두 군데서 돈다.
+              branch.kind === 'session' && branch.status !== 'running' && onOpen !== undefined ? (
+                <Button key={`open:${branch.id}`} plain onPress={press => onOpen(branch, press.surface)}>
+                  <Text color={lane}>{`↗ ${branch.id.slice(0, 8)}`}</Text>
+                </Button>
+              ) : (
+                <Text color={lane}>{branch.kind === 'agent' ? 'agent' : branch.id.slice(0, 8)}</Text>
+              ),
             )
           }),
           <Text color={colors.lavender}>├─╯</Text>,

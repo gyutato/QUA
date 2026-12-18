@@ -44,12 +44,14 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
     agents: [] as Partial<AgentInfo>[],
     isBroken: false,
     id: 'me',
+    env: { HOME: '/h' } as Record<string, string>,
+    ran: [] as (readonly string[])[],
   }
   const orBreak = () => {
     if (world.isBroken) throw new Error('고장')
   }
   const clock = mock.clock(on, { now: 1000 })
-  mock.env(on, { HOME: '/h' })
+  on('env.get', (_, e) => ({ value: world.env[e.name] }))
   mock.store(on, {
     'session:child': { ...session('child', 'me', '자식 일'), status: childStatus },
     'session:grand': session('grand', 'child', '손자 일'),
@@ -64,6 +66,7 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
   on('session.root', () => ({ value: '/h/QUA' }))
   on('session.info', () => ({ value: { transcriptPath: '/h/t.jsonl' } }))
   on('process.run', (_, e) => {
+    world.ran.push(e.argv)
     const row = (second: number, block: object) =>
       JSON.stringify({ timestamp: `2026-01-01T00:00:0${second}.000Z`, message: { content: [block] } })
     const pattern = e.argv.join(' ')
@@ -252,6 +255,34 @@ test('/fork로 id가 바뀐 뒤에도 그동안 갈라진 것이 남는다', asy
   expect(all).toMatch(/✓ 자식 agent/)
   expect(all).toMatch(/자식 일/)
   expect(all).not.toMatch(/손자/)
+})
+
+test('끝난 세션 분기를 누르면 새 tab에서 이어 연다', async ($, on) => {
+  const { world, clock } = await start($, on, true, 'done')
+  world.env.REX_BLOCK = 'block:1'
+  await clock.advance(5000)
+
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'open:child' })
+  await ui.unmount()
+  expect(world.ran).toContainEqual(['rex', 'window', 'new', '-s', 'block:1', '-c', '/h/QUA', '자식 일', '--', 'claude', '--resume', 'child'])
+})
+
+test('tab을 열 수 없는 환경에서는 누를 것이 없다', async ($, on) => {
+  const { clock } = await start($, on, true, 'done')
+  await clock.advance(5000)
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ type: 'Button' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('도는 세션은 누를 수 없다', async ($, on) => {
+  const { world, clock } = await start($, on, true, 'running')
+  world.env.REX_BLOCK = 'block:1'
+  await clock.advance(5000)
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ type: 'Button' })).toBeUndefined()
+  await ui.unmount()
 })
 
 test('할 말이 붙은 slash command도 작업으로 남는다', async ($, on) => {

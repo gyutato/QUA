@@ -21,6 +21,8 @@ export type Branch = {
   title: string
   status: 'running' | 'idle' | 'done' | 'failed' | 'lost'
   startedAt: number
+  /** 갈라진 세션의 작업 폴더. 새 tab에서 이어 열 때 쓴다. */
+  cwd?: string
 }
 
 export type Here = { id: string; cwd: string }
