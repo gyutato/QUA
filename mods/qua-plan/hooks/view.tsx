@@ -86,12 +86,14 @@ export type View = {
   scheme: Scheme
   /** 갈라진 세션을 새 tab에서 이어 연다. tab을 열 수 없는 terminal 환경이면 없다. */
   onOpen?: (branch: Branch, surface: RenderSurface | undefined) => Promise<unknown>
+  /** 이 세션이 plan을 쓰는 coordinator인지. 분기한 세션은 plan을 물려받아 보여 주지만 coordinator가 아니다. */
+  isCoord: boolean
   /** plan 파일을 연다. */
   onPlan: (surface: RenderSurface | undefined) => Promise<unknown>
 }
 
 export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 'Button'>, view: View) => {
-  const { here, home, isBusy, works, branches, plan, now, columns, onOpen, onPlan } = view
+  const { here, home, isBusy, works, branches, plan, now, columns, onOpen, onPlan, isCoord } = view
   const colors = PALETTES[view.scheme]
   const path = home !== '' && (here.cwd === home || here.cwd.startsWith(`${home}/`)) ? `~${here.cwd.slice(home.length)}` : here.cwd
   const busy = lookOf(isBusy ? 'running' : 'idle', colors)
@@ -213,9 +215,8 @@ export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 
               {`SESSION · ${path}`}
             </Text>,
             <Text color={busy.color}>
-              {/* plan은 coordinator만 쓰므로, plan을 쓴 세션이 coordinator다. */}
-              {plan !== null && <Text backgroundColor={colors.coral} color={colors.ink}>{' coord '}</Text>}
-              {`${plan !== null ? ' ' : ''}${busy.mark} ${isBusy ? 'working' : 'idle'}`}
+              {isCoord && <Text backgroundColor={colors.coral} color={colors.ink}>{' coord '}</Text>}
+              {`${isCoord ? ' ' : ''}${busy.mark} ${isBusy ? 'working' : 'idle'}`}
             </Text>,
           )}
           <Text color={colors.muted}>{here.id}</Text>

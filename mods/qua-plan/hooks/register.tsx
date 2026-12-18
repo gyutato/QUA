@@ -20,6 +20,7 @@ const work = atom({ plugin: 'qua-plan', key: 'work' } as const, [], { shape: 'wo
 const agents = atom({ plugin: 'qua-plan', key: 'agents' } as const, [], { shape: 'child-1' })
 const sessions = atom({ plugin: 'qua-plan', key: 'sessions' } as const, [], { shape: 'child-1' })
 const planPath = atom({ plugin: 'qua-plan', key: 'planPath' } as const, '')
+const planWriter = atom({ plugin: 'qua-plan', key: 'planWriter' } as const, '')
 const plan = atom({ plugin: 'qua-plan', key: 'plan' } as const, null, { shape: 'plan-1' })
 
 /** 세션마다 `$.store`에 적어 두는 것. 부모 세션이 읽어 depth 2에 보여 준다. */
@@ -88,6 +89,10 @@ const bindChanged = async ($: EngineInterface, text: string, before: Map<string,
     .sort((a, b) => a[1] - b[1])
     .at(-1)?.[0]
 
+  if (changed !== undefined) {
+    const own = await $.session.id()
+    await update($, planWriter, () => own, { lasts: 'transcript' })
+  }
   if (changed !== undefined && changed !== (await read($, planPath))) {
     await update($, planPath, () => changed, { lasts: 'transcript' })
     void $.ui.open(PANE).catch(() => undefined)
@@ -140,6 +145,8 @@ const recallPlan = async ($: EngineInterface) => {
     if (ended === undefined || time > ended.at) continue
 
     await update($, planPath, () => path, { lasts: 'transcript' })
+    const own = await $.session.id()
+    await update($, planWriter, () => own, { lasts: 'transcript' })
     return
   }
 }
@@ -302,8 +309,16 @@ const setBusy = async ($: EngineInterface, busy: boolean) => {
 }
 
 /** 5초마다: 도는 동안은 살아 있다고 알리고, pane이 보이면 다시 읽는다. */
+let seenId = ''
+
 const beat = async ($: EngineInterface) => {
   const id = await $.session.id()
+  // /fork를 하면 이어 쓰는 쪽도 새 id를 받는다. 같은 프로세스에서 id만 바뀐 것이므로 plan을 쓰던 자리도 넘겨받는다.
+  // 갈라져 나간 쪽은 다른 프로세스라 넘겨받지 않는다.
+  if (seenId !== '' && seenId !== id && (await read($, planWriter)) === seenId) {
+    await update($, planWriter, () => id, { lasts: 'transcript' })
+  }
+  seenId = id
   const entry = (await $.store.get(keyOf(id))) as Entry | undefined
   const isStale = (await $.clock.now()) - (entry?.updatedAt ?? 0) >= MINUTE_MS
   // 세션 안에서 /resume하면 session.start 없이 id가 바뀌어, 끝났다고 적힌 채 남는다.
@@ -640,6 +655,7 @@ export const register: Register = on => {
         await $.ui.copy({ text: path, surface })
         return $.ui.toast('plan 경로를 복사했습니다')
       },
+      isCoord: (await read($, planWriter)) === now.id,
       here: now,
       home: (await $.env.get('HOME')) ?? '',
       isBusy: await read($, isBusy),

@@ -44,6 +44,8 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
     agents: [] as Partial<AgentInfo>[],
     isBroken: false,
     id: 'me',
+    /** 물려받은 state인 것처럼, plan을 쓴 세션의 id를 바꿔 놓는다. */
+    writer: undefined as string | undefined,
     env: { HOME: '/h' } as Record<string, string>,
     ran: [] as (readonly string[])[],
   }
@@ -95,6 +97,7 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
   })
   on('state.get', (_, e, next) => {
     orBreak()
+    if (world.writer !== undefined && e.key === 'planWriter') return { value: { value: world.writer, version: 1 } }
     return next(e)
   })
   on('fs.exists', () => ({ value: past !== undefined }))
@@ -279,6 +282,23 @@ test('plan을 쓴 세션은 coord로 표시되고, TODO를 누르면 plan을 연
   await ui.press({ key: 'plan' })
   await ui.unmount()
   expect(world.ran.map(argv => argv.slice(3))).toContainEqual(['sh', 'me', 'open', PATH])
+})
+
+test('/fork 뒤 이어 쓰는 세션은 coord로 남고, 갈라져 나간 세션은 아니다', async ($, on) => {
+  const { world, clock } = await start($, on, true, 'idle', { writtenAt: Date.parse('2026-01-01T00:00:02.000Z') })
+  await clock.advance(5000)
+
+  // 같은 프로세스에서 id만 바뀐다.
+  world.id = 'me2'
+  await clock.advance(5000)
+  expect(await screen($)).toMatch(/ coord /)
+
+  // 다른 프로세스는 state만 물려받는다.
+  world.writer = 'someone'
+  await clock.advance(5000)
+  const all = await screen($)
+  expect(all).not.toMatch(/ coord /)
+  expect(all).toMatch(/● T1 dev/)
 })
 
 test('tab을 열 수 없는 환경에서는 누를 것이 없다', async ($, on) => {

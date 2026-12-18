@@ -41,6 +41,8 @@ declare module 'claude-code' {
       sessions: Shaped<Branch[]>
       /** 이 세션의 plan 파일 경로. 없으면 ''. */
       planPath: string
+      /** plan을 마지막으로 쓴 세션의 id. 분기한 세션은 이 값을 물려받지만 자기 id가 아니다. */
+      planWriter: string
       plan: Shaped<Plan | null>
     }
   }
