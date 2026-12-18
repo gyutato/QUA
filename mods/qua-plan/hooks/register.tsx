@@ -520,6 +520,20 @@ done
 export REX_BLOCK
 exec rex "$@"`
 
+/**
+ * 파일을 사용자가 보는 컴퓨터에서 연다. rex open은 다른 컴퓨터의 terminal에서만 파일을 내려받아 열고,
+ * Rex app이 같은 컴퓨터에 있으면 거절한다. 원격으로 붙은 app은 여기서 sshd 프로세스로 보이므로,
+ * 그런 client가 없으면 같은 컴퓨터로 보고 OS의 기본 app으로 바로 연다.
+ */
+const OPEN_FILE = `remote=
+for pid in $(rex client ls --json | grep -o '"pid": *[0-9]*' | grep -o '[0-9]*$'); do
+  case $(ps -o comm= -p "$pid" 2>/dev/null) in *sshd*) remote=1 ;; esac
+done
+if [ -z "$remote" ]; then
+  case $(uname) in Darwin) exec open "$3" ;; *) exec xdg-open "$3" ;; esac
+fi
+${REX_HERE}`
+
 const rexArgv = async ($: EngineInterface, ...args: string[]) => ['sh', '-c', REX_HERE, 'sh', await $.session.id(), ...args]
 
 const tabOpener = async ($: EngineInterface) => {
@@ -692,7 +706,7 @@ export const register: Register = on => {
       planMarks: await read($, planMarks),
       onPlan: async (path, surface) => {
         const ran = (await $.env.get('REX_BLOCK'))
-          ? await $.process.run(await rexArgv($, 'open', path)).catch(() => undefined)
+          ? await $.process.run(['sh', '-c', OPEN_FILE, 'sh', await $.session.id(), 'open', path]).catch(() => undefined)
           : undefined
         if (ran?.exitCode === 0) return $.ui.toast(`열었습니다: ${path.slice(path.lastIndexOf('/') + 1)}`)
 
