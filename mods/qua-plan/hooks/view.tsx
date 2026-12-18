@@ -86,10 +86,12 @@ export type View = {
   scheme: Scheme
   /** 갈라진 세션을 새 tab에서 이어 연다. tab을 열 수 없는 terminal 환경이면 없다. */
   onOpen?: (branch: Branch, surface: RenderSurface | undefined) => Promise<unknown>
+  /** plan 파일을 연다. */
+  onPlan: (surface: RenderSurface | undefined) => Promise<unknown>
 }
 
 export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 'Button'>, view: View) => {
-  const { here, home, isBusy, works, branches, plan, now, columns, onOpen } = view
+  const { here, home, isBusy, works, branches, plan, now, columns, onOpen, onPlan } = view
   const colors = PALETTES[view.scheme]
   const path = home !== '' && (here.cwd === home || here.cwd.startsWith(`${home}/`)) ? `~${here.cwd.slice(home.length)}` : here.cwd
   const busy = lookOf(isBusy ? 'running' : 'idle', colors)
@@ -210,7 +212,11 @@ export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 
             <Text bold color={colors.coral} wrap="truncate-end">
               {`SESSION · ${path}`}
             </Text>,
-            <Text color={busy.color}>{`${busy.mark} ${isBusy ? 'working' : 'idle'}`}</Text>,
+            <Text color={busy.color}>
+              {/* plan은 coordinator만 쓰므로, plan을 쓴 세션이 coordinator다. */}
+              {plan !== null && <Text backgroundColor={colors.coral} color={colors.ink}>{' coord '}</Text>}
+              {`${plan !== null ? ' ' : ''}${busy.mark} ${isBusy ? 'working' : 'idle'}`}
+            </Text>,
           )}
           <Text color={colors.muted}>{here.id}</Text>
         </Box>,
@@ -220,9 +226,13 @@ export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 
         plan === null ? colors.line : colors.mint,
         <Box flexDirection="column">
           {row(
-            <Text bold color={plan === null ? colors.muted : colors.mint}>
-              {plan === null ? 'TODO' : `TODO · ${plan.status}`}
-            </Text>,
+            plan === null ? (
+              <Text bold color={colors.muted}>TODO</Text>
+            ) : (
+              <Button key="plan" plain onPress={press => onPlan(press.surface)}>
+                <Text bold color={colors.mint}>{`TODO · ${plan.status} ↗`}</Text>
+              </Button>
+            ),
             plan === null ? undefined : (
               <Text color={colors.muted}>
                 <Text bold color={colors.text}>{`${doneOf(tasks)}`}</Text>

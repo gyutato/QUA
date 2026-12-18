@@ -453,21 +453,21 @@ const sync = async ($: EngineInterface) => {
 /**
  * daemon이 띄운 세션은 REX_BLOCK이 다른 pane이나 없어진 pane을 가리킬 수 있고, 그때는 Rex도
  * 어느 pane인지 모른다. SESSION 카드에 이 세션의 id가 보이므로 화면에 그 id가 있는 pane을
- * 찾아 그 pane이 속한 곳에 tab을 열고, 못 찾으면 REX_BLOCK으로 연다.
+ * 찾아 REX_BLOCK을 고친 뒤 rex 명령을 돌린다. 못 찾으면 원래 값 그대로 돌린다.
  */
-const REX_OPEN = `own=$1; block=$2; shift 2
+const REX_HERE = `own=$1; shift
 for b in $(rex block ls -A -q --short=false); do
-  if rex capture -s "$b" -b "$b" | grep -qF "$own"; then block=$b; break; fi
+  if rex capture -s "$b" -b "$b" | grep -qF "$own"; then REX_BLOCK=$b; break; fi
 done
-exec rex window new -s "$block" "$@"`
+export REX_BLOCK
+exec rex "$@"`
+
+const rexArgv = async ($: EngineInterface, ...args: string[]) => ['sh', '-c', REX_HERE, 'sh', await $.session.id(), ...args]
 
 const tabOpener = async ($: EngineInterface) => {
-  const block = await $.env.get('REX_BLOCK')
-  if (block) {
-    const own = await $.session.id()
-    return (cwd: string, label: string, id: string) => [
-      'sh', '-c', REX_OPEN, 'sh', own, block, '-c', cwd, label, '--', 'claude', '--resume', id,
-    ]
+  if (await $.env.get('REX_BLOCK')) {
+    const head = await rexArgv($, 'window', 'new')
+    return (cwd: string, label: string, id: string) => [...head, '-c', cwd, label, '--', 'claude', '--resume', id]
   }
   if (await $.env.get('ORCA_TERMINAL_HANDLE')) {
     const orca = (await $.env.get('ORCA_CLI_COMMAND')) || 'orca'
@@ -629,6 +629,17 @@ export const register: Register = on => {
           await $.ui.copy({ text: `claude --resume ${branch.id}`, surface })
           return $.ui.toast('새 tab을 열지 못해 resume 명령을 복사했습니다')
         }),
+      // Rex 안이면 사용자의 컴퓨터에서 기본 app으로 열고, 아니면 경로를 건넨다.
+      onPlan: async surface => {
+        const path = await read($, planPath)
+        const ran = (await $.env.get('REX_BLOCK'))
+          ? await $.process.run(await rexArgv($, 'open', path)).catch(() => undefined)
+          : undefined
+        if (ran?.exitCode === 0) return $.ui.toast('plan을 열었습니다')
+
+        await $.ui.copy({ text: path, surface })
+        return $.ui.toast('plan 경로를 복사했습니다')
+      },
       here: now,
       home: (await $.env.get('HOME')) ?? '',
       isBusy: await read($, isBusy),

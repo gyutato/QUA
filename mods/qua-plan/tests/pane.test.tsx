@@ -266,8 +266,19 @@ test('끝난 세션 분기를 누르면 새 tab에서 이어 연다', async ($, 
   await ui.press({ key: 'open:child' })
   await ui.unmount()
   expect(world.ran.map(argv => argv.slice(3))).toContainEqual(
-    ['sh', 'me', 'block:1', '-c', '/h/QUA', '자식 일', '--', 'claude', '--resume', 'child'],
+    ['sh', 'me', 'window', 'new', '-c', '/h/QUA', '자식 일', '--', 'claude', '--resume', 'child'],
   )
+})
+
+test('plan을 쓴 세션은 coord로 표시되고, TODO를 누르면 plan을 연다', async ($, on) => {
+  const { world } = await start($, on, true, 'idle', { writtenAt: Date.parse('2026-01-01T00:00:02.000Z') })
+  world.env.REX_BLOCK = 'block:1'
+  expect(await screen($)).toMatch(/ coord /)
+
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'plan' })
+  await ui.unmount()
+  expect(world.ran.map(argv => argv.slice(3))).toContainEqual(['sh', 'me', 'open', PATH])
 })
 
 test('tab을 열 수 없는 환경에서는 누를 것이 없다', async ($, on) => {

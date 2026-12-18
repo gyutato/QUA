@@ -45,8 +45,8 @@ skill은 symlink라 pull만으로 내용이 바뀌고, 새로 켠 Claude Code �
 
 설치한 뒤 새로 켠 세션이나 `/reload-plugins`를 실행한 세션에서 `/qua-pane`을 입력하면 pane이 열리고, 다시 입력하면 닫힌다. 세션이 plan을 쓰면 스스로도 열린다(terminal 폭이 모자라면 `/qua-pane`을 입력할 때까지 기다린다).
 
-- **SESSION**: 작업 폴더와 session id, 지금 일하는 중인지(`working`, `idle`).
-- **TODO**: 이 세션이 쓴 plan의 task 표. 막대는 task마다 한 칸이다. mod를 켜기 전에 쓴 plan도 찾아 잇는다. mod는 plan을 읽기만 한다.
+- **SESSION**: 작업 폴더와 session id, 지금 일하는 중인지(`working`, `idle`). plan을 쓴 세션은 coordinator이므로 `coord`가 붙는다.
+- **TODO**: 이 세션이 쓴 plan의 task 표. 막대는 task마다 한 칸이다. mod를 켜기 전에 쓴 plan도 찾아 잇는다. mod는 plan을 읽기만 한다. 머리줄(`TODO · approved ↗`)을 누르면 Rex 안에서는 plan 파일을 사용자의 컴퓨터에서 기본 app으로 열고, 그 밖에서는 경로를 복사한다.
 - **WORK**: 이 세션이 해 온 일을 git graph처럼 쌓는다. 최신이 위다. 사용자가 요청을 보낼 때마다 작은 모델(haiku)을 한 번 불러 다른 일로 넘어갔는지 판단하고, mod를 켜기 전의 요청도 세션을 열 때 한 번 정리해 채우므로 사용량이 조금 든다. 그 일을 하며 띄운 subagent, 분기한 세션, plan의 `worker` 칸에 id가 적힌 세션은 줄기에서 갈라져 한 단계까지만 나온다. mod를 켜기 전에 띄운 subagent도 세션을 열 때 찾아 채우고(끝난 상태는 알 수 없어 모두 끝난 것으로 표시한다), 세션은 mod가 켜진 채 한 번이라도 열린 것만 보인다. `/fork`로 갈라진 세션은 그때까지의 작업과 분기를 물려받는다. Rex나 Orca 안이면 돌고 있지 않은 세션 분기의 id가 `↗`와 함께 나오고, 누르면 새 tab에서 그 세션을 `claude --resume`으로 이어 연다(tab을 못 열면 명령을 복사한다). `?`는 돌던 세션이 3분 넘게 소식이 없다는 뜻이다(강제로 끝난 경우).
 
 pane은 fullscreen TUI(`~/.claude/settings.json`의 `"tui": "fullscreen"`)이고 terminal 폭이 110 columns 이상일 때 오른쪽에 붙는다. 그보다 좁으면 prompt 위에 열린다. Claude Code 2.1.349에서 만들고 2.1.351에서 확인했다.
