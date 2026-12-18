@@ -66,7 +66,10 @@ harness 의존: 바꿀 때 다시 쓴다
   실행        SKILL.md의 "Worker 실행" 섹션
   기본 경로   ~/.claude/CLAUDE.md 한 줄, skills symlink, install.sh
   평가(입력)  skills/qua-retro/scripts/timeline.py
+  표시        mods/qua-plan (Claude Code mod)
 ```
+
+표시는 상태를 읽어 보여 주기만 하고 없어도 QUA는 돈다. [`mods/qua-plan`](mods/qua-plan/)은 세션 경로와 ID, 작업내역, plan의 task 상태를 coordinator 세션의 오른쪽 pane에 띄운다. 설치법은 [`INSTALL.md`](INSTALL.md#세션-상태-pane)에 있다.
 
 작업 한 건이 이 계층을 요청부터 merge, retro까지 어떻게 지나는지는 [`examples/csv-export/`](examples/csv-export/)의 가상 시나리오에 있다. 단계별 도식 페이지와, 끝났을 때 남는 plan과 brief 견본이 함께 있다.
 
@@ -80,7 +83,7 @@ harness 의존: 바꿀 때 다시 쓴다
 - 전문성은 agent가 아니라 skill에 둔다. 어떤 일의 노하우가 필요해지면 그 일을 맡는 agent를 정의하지 않고, 어느 세션이든 불러 쓰는 skill로 만든다.
 - 넘길 때는 목적을 먼저 넘긴다. 역할을 주면 정체성이 무엇을 중요하게 볼지를 어느 정도 대신 정해 주지만, 작업 단위로 넘기면 받는 쪽이 가진 맥락은 넘겨받은 문서뿐이고 판단 기준을 줄 수 있는 건 목적뿐이다. 왜 하는지 모르면 문구를 글자 그대로 지키는 것 말고는 할 수 있는 게 없고, 그러면 상황에 맞게 판단하라고 작업 단위로 나눈 이유가 사라진다.
 - 사용자는 goal과 그 완료 기준, 사용자가 정할 결정을 승인하고, 어떻게 나눌지는 coordinator가 정한다. 그 판단은 plan에 남겨 retro로 평가한다.
-- harness가 바뀌어도 정책과 상태는 그대로 쓴다. 바꾸는 건 "Worker 실행" 섹션, 기본 경로, `timeline.py`뿐이다.
+- harness가 바뀌어도 정책과 상태는 그대로 쓴다. 바꾸는 건 "Worker 실행" 섹션, 기본 경로, `timeline.py`, `mods/`뿐이다.
 - 이미 있는 도구로 되는 건 만들지 않는다.
 
 ## 진행 상황

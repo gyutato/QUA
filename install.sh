@@ -1,7 +1,8 @@
 #!/bin/sh
 # QUA 설치. 이 저장소의 skill을 ~/.claude/skills에 symlink로 걸고,
 # ~/.claude/CLAUDE.md에 기본 경로 블록을 덧붙이거나 새 문구로 바꾸고,
-# qua 명령을 ~/.local/bin에 건다. 다시 실행해도 결과가 같다.
+# qua 명령을 ~/.local/bin에 걸고, 세션 상태 pane(mods/qua-plan)을 Claude Code에 설치한다.
+# 다시 실행해도 결과가 같다.
 set -eu
 
 qua=$(cd -- "$(dirname -- "$0")" >/dev/null && pwd)
@@ -53,5 +54,17 @@ case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;
   *) echo "~/.local/bin이 PATH에 없다. qua 명령을 쓰려면 shell 설정에 export PATH=\"\$HOME/.local/bin:\$PATH\"를 더한다" ;;
 esac
+
+# 세션 상태 pane. 저장소를 marketplace로 더하면 Claude Code가 mod를 복사하지 않고 저장소에서
+# 바로 읽으므로, 이후 수정은 pull만으로 반영된다. pane이 없어도 QUA는 돌기 때문에 실패해도 멈추지 않는다.
+if ! command -v claude >/dev/null 2>&1; then
+  echo "claude 명령이 PATH에 없어 세션 상태 pane(qua-plan)은 설치하지 않았다" >&2
+# 이미 설치돼 있으면 다시 설치하지 않는다. 다시 설치하면 사용자가 꺼 둔 것도 켜진다.
+elif ! {
+  claude plugin marketplace add "$qua" &&
+    { claude plugin list --json | grep -q '"qua-plan@qua"' || claude plugin install qua-plan@qua; }
+} >/dev/null; then
+  echo "세션 상태 pane(qua-plan)을 설치하지 못했다. 나머지는 설치됐다" >&2
+fi
 
 echo "QUA 설치 완료: $qua"

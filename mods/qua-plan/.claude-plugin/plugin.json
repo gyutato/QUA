@@ -1,0 +1,7 @@
+{
+  "name": "qua-plan",
+  "version": "0.1.0",
+  "description": "coordinator 세션의 경로와 ID, 작업내역, QUA plan의 할일을 옆 pane에 띄웁니다.",
+  "author": { "name": "gyutato" },
+  "types": "./types/index.d.ts"
+}

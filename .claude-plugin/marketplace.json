@@ -1,0 +1,6 @@
+{
+  "name": "qua",
+  "description": "QUA의 Claude Code mod",
+  "owner": { "name": "gyutato" },
+  "plugins": [{ "name": "qua-plan", "source": "./mods/qua-plan" }]
+}
