@@ -10,6 +10,7 @@ qua=$(cd -- "$(dirname -- "$0")" >/dev/null && pwd)
 mkdir -p "$HOME/.claude/skills"
 ln -sfn "$qua/skills/qua" "$HOME/.claude/skills/qua"
 ln -sfn "$qua/skills/qua-retro" "$HOME/.claude/skills/qua-retro"
+ln -sfn "$qua/skills/qua-incident" "$HOME/.claude/skills/qua-incident"
 
 # 블록 문구는 INSTALL.md에만 두고 여기서는 경계 주석으로 잘라 온다.
 begin='<!-- BEGIN QUA default path -->'

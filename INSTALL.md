@@ -1,6 +1,6 @@
 # QUA 설치
 
-필요한 것: Claude Code, git, python3(qua-retro의 `timeline.py`). 별도 세션 worker를 tab이나 pane에 띄우는 데는 Rex나 Orca 같은 terminal 환경을 쓰지만, 없어도 QUA는 동작한다.
+필요한 것: Claude Code, git, python3(qua-retro의 `timeline.py`). qua-incident가 issue를 올리려면 로그인된 GitHub CLI(`gh`)가 있어야 하고, 없으면 `~/.local/state/qua/inbox/`에 파일로 남긴다. 별도 세션 worker를 tab이나 pane에 띄우는 데는 Rex나 Orca 같은 terminal 환경을 쓰지만, 없어도 QUA는 동작한다.
 
 ## 한 줄 설치
 
@@ -12,7 +12,7 @@ git clone https://github.com/gyutato/QUA.git ~/.qua && sh ~/.qua/install.sh
 
 `install.sh`가 하는 일은 네 가지이고, 다시 실행해도 결과가 같다.
 
-1. `~/.claude/skills/qua`, `~/.claude/skills/qua-retro`를 받은 저장소의 `skills/` 아래 폴더로 symlink한다.
+1. `~/.claude/skills/qua`, `~/.claude/skills/qua-retro`, `~/.claude/skills/qua-incident`를 받은 저장소의 `skills/` 아래 폴더로 symlink한다.
 2. `~/.claude/CLAUDE.md`에 아래 기본 경로 블록이 없으면 끝에 덧붙이고, 있는데 문구가 다르면 블록만 새 문구로 바꾼다. 사소하지 않은 작업을 처음 받았을 때 QUA로 진행할지 세션마다 한 번 묻게 하는 한 줄이다. 앞뒤 주석은 QUA가 관리하는 부분의 경계다. 이 사이를 직접 고치면 다음 설치나 업데이트 때 덮어쓰이므로, 따로 더할 지침은 블록 밖에 적는다. 블록 밖의 지침은 건드리지 않는다.
 
 ```markdown
