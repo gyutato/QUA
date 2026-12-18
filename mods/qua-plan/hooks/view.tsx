@@ -91,7 +91,7 @@ export type View = {
   /** 지금 plan의 경로. 없으면 ''. */
   planPath: string
   planMarks: readonly PlanMark[]
-  /** plan 파일을 연다. */
+  /** plan이나 brief 파일을 연다. */
   onPlan: (path: string, surface: RenderSurface | undefined) => Promise<unknown>
 }
 
@@ -202,13 +202,21 @@ export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 
 
   const taskRow = (task: Task) => {
     const look = lookOf(task.status, colors)
+    const { brief } = task
+    // brief는 worker에게 맡긴 task에만 있다.
+    const briefLink = brief !== undefined && (
+      <Button key={`brief:${task.id}`} plain onPress={press => onPlan(brief, press.surface)}>
+        <Text color={colors.mint}>↗</Text>
+      </Button>
+    )
 
     if (task.status === 'done') {
-      return (
+      return row(
         <Text wrap="truncate-end" color={colors.muted}>
           <Text color={look.color}>{look.mark}</Text>
           {` ${task.id} ${task.kind}`}
-        </Text>
+        </Text>,
+        briefLink || undefined,
       )
     }
 
@@ -222,12 +230,15 @@ export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 
             <Text bold color={colors.text}>{` ${task.id} ${task.kind}`}</Text>
             {notes !== '' && `  ${notes}`}
           </Text>,
-          <Text color={look.color}>
-            {task.gate !== '' && (
-              <Text backgroundColor={colors.lavender} color={colors.ink}>{` ${task.gate} `}</Text>
-            )}
-            {` ${task.status}`}
-          </Text>,
+          <Box flexDirection="row" columnGap={1}>
+            <Text color={look.color}>
+              {task.gate !== '' && (
+                <Text backgroundColor={colors.lavender} color={colors.ink}>{` ${task.gate} `}</Text>
+              )}
+              {` ${task.status}`}
+            </Text>
+            {briefLink}
+          </Box>,
         )}
         {task.about !== '' && (
           <Text wrap="truncate-end" color={colors.muted}>

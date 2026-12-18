@@ -63,9 +63,25 @@ const planTimes = async ($: EngineInterface, text: string) => {
   return times
 }
 
+/** brief는 plan과 같은 폴더에 `<plan 이름>.<task id>.md`로 둔다(qua skill). 있는 task에만 경로를 단다. */
+const withBriefs = async ($: EngineInterface, path: string, found: Plan): Promise<Plan> => {
+  const dir = path.slice(0, path.lastIndexOf('/'))
+  const stem = path.slice(dir.length + 1).replace(/\.md$/, '')
+  const names = new Set((await $.fs.list(dir).catch(() => [])).map(one => one.name))
+
+  return {
+    ...found,
+    tasks: found.tasks.map(task => {
+      const name = `${stem}.${task.id}.md`
+      return names.has(name) ? { ...task, brief: `${dir}/${name}` } : task
+    }),
+  }
+}
+
 const readPlan = async ($: EngineInterface) => {
   const path = await read($, planPath)
-  const found: Plan | null = path === '' ? null : await $.fs.read(path).then(parsePlan, () => null)
+  const parsed: Plan | null = path === '' ? null : await $.fs.read(path).then(parsePlan, () => null)
+  const found = parsed === null ? null : await withBriefs($, path, parsed)
 
   if (!isSame(found, await read($, plan))) await update($, plan, () => found)
 }
@@ -678,10 +694,10 @@ export const register: Register = on => {
         const ran = (await $.env.get('REX_BLOCK'))
           ? await $.process.run(await rexArgv($, 'open', path)).catch(() => undefined)
           : undefined
-        if (ran?.exitCode === 0) return $.ui.toast('plan을 열었습니다')
+        if (ran?.exitCode === 0) return $.ui.toast(`열었습니다: ${path.slice(path.lastIndexOf('/') + 1)}`)
 
         await $.ui.copy({ text: path, surface })
-        return $.ui.toast('plan 경로를 복사했습니다')
+        return $.ui.toast('파일 경로를 복사했습니다')
       },
       isCoord: (await read($, planWriter)) === now.id,
       here: now,

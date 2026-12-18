@@ -44,6 +44,8 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
     agents: [] as Partial<AgentInfo>[],
     isBroken: false,
     id: 'me',
+    /** plan 폴더에 있는 brief 파일 이름. */
+    briefs: [] as string[],
     /** 물려받은 state인 것처럼, plan을 쓴 세션의 id를 바꿔 놓는다. */
     writer: undefined as string | undefined,
     env: { HOME: '/h' } as Record<string, string>,
@@ -103,7 +105,7 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
   on('fs.exists', () => ({ value: past !== undefined }))
   on('agent.list', () => ({ value: world.agents as AgentInfo[] }))
   on('fs.list', () => ({
-    value: [{ name: 'QUA', kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false }],
+    value: ['QUA', ...world.briefs].map(name => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })),
   }))
   on('fs.stat', (_, e) => {
     if (e.path !== PATH || !world.file) throw new Error('ENOENT')
@@ -249,6 +251,21 @@ test('plan을 쓰기 시작한 작업 아래에 경계가 생기고, 누르면 �
   await ui.press({ key: `plan:${PATH}` })
   await ui.unmount()
   expect(world.ran.at(-1)).toEqual(expect.arrayContaining(['open', PATH]))
+})
+
+test('brief가 있는 task에만 여는 표시가 붙는다', async ($, on) => {
+  const { world, clock } = await start($, on, true, 'idle', { writtenAt: Date.parse('2026-01-01T00:00:02.000Z') })
+  world.env.REX_BLOCK = 'block:1'
+  const none = await $.ui.mount(PANE)
+  expect(await none.find({ type: 'Button', key: 'brief:T1' })).toBeUndefined()
+  await none.unmount()
+
+  world.briefs = [NAME.replace('.md', '.T1.md')]
+  await clock.advance(5000)
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'brief:T1' })
+  await ui.unmount()
+  expect(world.ran.at(-1)).toEqual(expect.arrayContaining(['open', PATH.replace('.md', '.T1.md')]))
 })
 
 test('depth 2까지만 보인다', async ($, on) => {

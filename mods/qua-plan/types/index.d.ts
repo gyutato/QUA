@@ -7,6 +7,8 @@ export type Task = {
   worker: string
   /** 완료 기준에서 이 task의 첫 줄. 없으면 ''. */
   about: string
+  /** 이 task를 맡기며 쓴 brief 파일의 경로. plan 옆에 `<plan 이름>.<task id>.md`가 있을 때만 있다. */
+  brief?: string
 }
 
 export type Plan = { title: string; status: string; tasks: Task[] }
