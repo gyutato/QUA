@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { parsePlan, planNamesIn } from '../hooks/plan'
-import { parentIn } from '../hooks/register'
+import { parentIn, rowsOf } from '../hooks/register'
 import { barOf, spanOf, workIndexOf } from '../hooks/view'
 
 test('머리글 이름으로 열을 찾고, 예전 role 머리글과 evidence의 \\|를 읽는다', () => {
@@ -84,4 +84,17 @@ test('진행 막대는 task마다 한 칸이고 폭을 넘지 않는다', () => 
 
 test('경과 시간', () => {
   expect([0, 5, 65, 1500].map(minutes => spanOf(minutes * 60_000))).toEqual(['<1m', '5m', '1h 5m', '1d 1h'])
+})
+
+test('시각이 없는 transcript 줄은 읽지 않는다', () => {
+  const content = [{ type: 'tool_use', name: 'Agent', id: 'c1' }]
+  const lines = [
+    { type: 'assistant', timestamp: '2026-01-01T00:00:01.000Z', message: { content } },
+    // 같은 호출이 시각 없이 한 번 더 적힌 줄. 읽으면 언제 일인지 모르는 항목이 생긴다.
+    { type: 'api-request-blob', message: { content } },
+  ]
+
+  expect(rowsOf(lines.map(line => JSON.stringify(line)).join('\n')).map(row => row.at)).toEqual([
+    Date.parse('2026-01-01T00:00:01.000Z'),
+  ])
 })

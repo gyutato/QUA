@@ -140,11 +140,13 @@ type Row = {
   message?: { content?: { type?: string; name?: string; id?: string; tool_use_id?: string; input?: Record<string, unknown> }[] }
 }
 
-const rowsOf = (lines: string) =>
+export const rowsOf = (lines: string) =>
   lines.split('\n').flatMap(line => {
     try {
       const row = JSON.parse(line) as Row
-      return Array.isArray(row.message?.content) ? [{ at: Date.parse(row.timestamp ?? ''), blocks: row.message.content }] : []
+      const at = Date.parse(row.timestamp ?? '')
+      // 같은 tool 호출이 시각 없는 줄(api-request-blob)에도 한 번 더 적힌다. 시각이 없으면 언제 일인지 알 수 없어 버린다.
+      return Array.isArray(row.message?.content) && !Number.isNaN(at) ? [{ at, blocks: row.message.content }] : []
     } catch {
       return []
     }

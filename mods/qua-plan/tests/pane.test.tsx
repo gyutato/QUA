@@ -87,10 +87,15 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
                 )
                 .join('\n')
             : pattern.includes('"name":"Agent"')
-              ? JSON.stringify({
-                  timestamp: '1969-12-31T00:00:01.000Z',
-                  message: { content: [{ type: 'tool_use', name: 'Agent', id: 'c9', input: { description: '옛 agent' } }] },
-                })
+              ? // 같은 호출이 시각 없는 줄에도 한 번 더 적힌다.
+                [{ timestamp: '1969-12-31T00:00:03.000Z' }, { type: 'api-request-blob' }]
+                  .map(head =>
+                    JSON.stringify({
+                      ...head,
+                      message: { content: [{ type: 'tool_use', name: 'Agent', id: 'c9', input: { description: '옛 agent' } }] },
+                    }),
+                  )
+                  .join('\n')
               : e.argv[0] === 'sed'
                 ? 'c9 a9\nc8 a8'
                 : ''
@@ -192,10 +197,12 @@ test('mod가 켜지기 전에 띄운 agent를 그때 하던 작업의 분기로 
     { request: 3, title: '나중 일' },
   ]
   const { world, clock } = await start($, on, true, 'idle', { writtenAt: 1, steps })
-  expect(await screen($)).toMatch(/● 나중 일[\s\S]*✓ 옛 agent[\s\S]*● 처음 일/)
+  const recalled = await screen($)
+  expect(recalled).toMatch(/✓ 옛 agent[\s\S]*● 나중 일[\s\S]*● 처음 일/)
+  expect(recalled.match(/옛 agent/g)).toHaveLength(1)
 
   // 실시간 목록에 같은 id가 있으면 한 줄로 합쳐진다.
-  world.agents = [{ id: 'a9', description: '옛 agent', status: 'completed', startTime: Date.parse('1969-12-31T00:00:01.000Z') }]
+  world.agents = [{ id: 'a9', description: '옛 agent', status: 'completed', startTime: Date.parse('1969-12-31T00:00:03.000Z') }]
   await clock.advance(5000)
   expect((await screen($)).match(/옛 agent/g)).toHaveLength(1)
 })
