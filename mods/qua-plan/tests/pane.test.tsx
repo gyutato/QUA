@@ -32,7 +32,7 @@ const session = (id: string, parent: string, title: string) => ({
 })
 
 /** plugin 아래의 engine을 대신한다. `world`를 바꾸면 세상이 바뀐다. */
-const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idle', past?: { writtenAt: number; steps?: unknown[] }) => {
+const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idle', past?: { writtenAt: number; steps?: unknown[] }, stored: Record<string, object> = {}) => {
   const world = {
     file: (past && { text: planOf('approved', 'running'), mtimeMs: past.writtenAt }) as
       | { text: string; mtimeMs: number }
@@ -43,6 +43,7 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
     asked: 0,
     agents: [] as Partial<AgentInfo>[],
     isBroken: false,
+    id: 'me',
   }
   const orBreak = () => {
     if (world.isBroken) throw new Error('고장')
@@ -52,13 +53,14 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
   mock.store(on, {
     'session:child': { ...session('child', 'me', '자식 일'), status: childStatus },
     'session:grand': session('grand', 'child', '손자 일'),
+    ...stored,
   })
   on('command.register', () => ({ value: { command: 'qua-pane' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.panes', () => ({
     value: [{ id: 'qua-plan', title: 'QUA', isShown: true, isFocused: false, isPlaced: true }],
   }))
-  on('session.id', () => ({ value: 'me' }))
+  on('session.id', () => ({ value: world.id }))
   on('session.root', () => ({ value: '/h/QUA' }))
   on('session.info', () => ({ value: { transcriptPath: '/h/t.jsonl' } }))
   on('process.run', (_, e) => {
@@ -77,7 +79,14 @@ const start = async ($: Engine, on: On, isInteractive = true, childStatus = 'idl
                   JSON.stringify({ timestamp: `1969-12-31T00:00:0${at}.000Z`, message: { content } }),
                 )
                 .join('\n')
-            : ''
+            : pattern.includes('"name":"Agent"')
+              ? JSON.stringify({
+                  timestamp: '1969-12-31T00:00:01.000Z',
+                  message: { content: [{ type: 'tool_use', name: 'Agent', id: 'c9', input: { description: '옛 agent' } }] },
+                })
+              : e.argv[0] === 'sed'
+                ? 'c9 a9\nc8 a8'
+                : ''
 
     return { value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
@@ -169,6 +178,20 @@ test('mod가 켜지기 전의 요청을 WORK에 채운다', async ($, on) => {
   expect(await screen($)).toMatch(/● 나중 일[\s\S]*● 처음 일/)
 })
 
+test('mod가 켜지기 전에 띄운 agent를 그때 하던 작업의 분기로 채운다', async ($, on) => {
+  const steps = [
+    { request: 1, title: '처음 일' },
+    { request: 3, title: '나중 일' },
+  ]
+  const { world, clock } = await start($, on, true, 'idle', { writtenAt: 1, steps })
+  expect(await screen($)).toMatch(/● 나중 일[\s\S]*✓ 옛 agent[\s\S]*● 처음 일/)
+
+  // 실시간 목록에 같은 id가 있으면 한 줄로 합쳐진다.
+  world.agents = [{ id: 'a9', description: '옛 agent', status: 'completed', startTime: Date.parse('1969-12-31T00:00:01.000Z') }]
+  await clock.advance(5000)
+  expect((await screen($)).match(/옛 agent/g)).toHaveLength(1)
+})
+
 test('전에 읽기만 했고 다른 세션이 나중에 쓴 plan은 잇지 않는다', async ($, on) => {
   await start($, on, true, 'idle', { writtenAt: Date.parse('2026-01-01T00:00:09.000Z') })
   expect(await screen($)).toMatch(/QUA plan을 쓰면 여기에 task가 뜹니다/)
@@ -209,6 +232,24 @@ test('depth 2까지만 보인다', async ($, on) => {
 
   const all = await screen($)
   expect(all).toMatch(/자식 agent/)
+  expect(all).toMatch(/자식 일/)
+  expect(all).not.toMatch(/손자/)
+})
+
+test('/fork로 id가 바뀐 뒤에도 그동안 갈라진 것이 남는다', async ($, on) => {
+  const { world, clock } = await start($, on, true, 'idle', undefined, {
+    'session:me2': session('me2', 'me', ''),
+  })
+  world.agents = [{ id: 'a1', description: '자식 agent', status: 'running', startTime: 1 }]
+  await clock.advance(5000)
+
+  world.id = 'me2'
+  world.agents = []
+  await clock.advance(5000)
+
+  const all = await screen($)
+  expect(all).toMatch(/me2/)
+  expect(all).toMatch(/✓ 자식 agent/)
   expect(all).toMatch(/자식 일/)
   expect(all).not.toMatch(/손자/)
 })

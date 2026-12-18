@@ -97,7 +97,7 @@ const bindChanged = async ($: EngineInterface, text: string, before: Map<string,
 
 type Row = {
   timestamp?: string
-  message?: { content?: { type?: string; id?: string; tool_use_id?: string; input?: Record<string, unknown> }[] }
+  message?: { content?: { type?: string; name?: string; id?: string; tool_use_id?: string; input?: Record<string, unknown> }[] }
 }
 
 const rowsOf = (lines: string) =>
@@ -320,18 +320,37 @@ const prune = async ($: EngineInterface) => {
   }
 }
 
+/**
+ * 이 세션과, store의 parent를 거슬러 올라간 조상 세션의 id.
+ * 분기한 세션은 그때까지의 작업내역을 물려받으므로 거기서 갈라진 분기도 함께 보여 준다.
+ * `/fork` 뒤에는 이어 쓰는 쪽도 새 id를 받아서, 자기 id만 보면 그동안의 분기가 사라진다.
+ */
+const lineageOf = async ($: EngineInterface, own: string) => {
+  const ids = [own]
+
+  for (let id = own; ids.length < 10; ) {
+    const parent = ((await $.store.get(keyOf(id))) as Entry | undefined)?.parent
+    if (!parent || ids.includes(parent)) break
+    ids.push(parent)
+    id = parent
+  }
+
+  return ids
+}
+
 const readSessions = async ($: EngineInterface, own: string) => {
+  const lineage = await lineageOf($, own)
   const workers = (await read($, plan))?.tasks.map(task => task.worker).join(' ') ?? ''
   const now = await $.clock.now()
   const found: Branch[] = []
 
   for (const key of await $.store.keys()) {
     const entry = (await $.store.get(key)) as Entry | undefined
-    if (!entry || entry.id === own) continue
-    if (entry.parent !== own && !workers.includes(entry.id.slice(0, 8))) continue
+    if (!entry || lineage.includes(entry.id)) continue
+    if (!lineage.includes(entry.parent) && !workers.includes(entry.id.slice(0, 8))) continue
     const { id, title, startedAt } = entry
     const status = entry.status === 'running' && now - entry.updatedAt > LOST_MS ? 'lost' : entry.status
-    found.push({ id, kind: 'session', title, status, startedAt, owner: own })
+    found.push({ id, kind: 'session', title, status, startedAt })
   }
 
   if (!isSame(found, await read($, sessions))) await update($, sessions, () => found)
@@ -344,13 +363,13 @@ const AGENT_STATUS: Record<string, Branch['status']> = {
   killed: 'failed',
 }
 
-const readAgents = async ($: EngineInterface, own: string) => {
+const readAgents = async ($: EngineInterface) => {
   // parentId가 있으면 subagent가 띄운 것이라 depth 3이다.
   const live = (await $.agent.list()).filter(agent => agent.parentId === undefined)
   const before = await read($, agents)
-  const next = new Map(before.filter(one => one.owner === own).map(one => [one.id, one]))
+  const next = new Map(before.map(one => [one.id, one]))
 
-  // 목록에서 사라진 agent는 더 돌지 않는다.
+  // 목록에서 사라진 agent는 더 돌지 않는다. 분기하며 물려받은 것도 여기서 끝난 것으로 바뀐다.
   for (const one of next.values()) {
     if (one.status === 'running' && !live.some(agent => agent.id === one.id)) next.set(one.id, { ...one, status: 'done' })
   }
@@ -362,12 +381,52 @@ const readAgents = async ($: EngineInterface, own: string) => {
       title: description,
       status: AGENT_STATUS[status] ?? 'running',
       startedAt: startTime,
-      owner: own,
     })
   }
 
-  const list = [...next.values()].slice(-100)
+  const list = [...next.values()].slice(-AGENTS_KEPT)
   if (!isSame(list, before)) await update($, agents, () => list, { lasts: 'transcript' })
+}
+
+const AGENTS_KEPT = 100
+
+/**
+ * mod가 켜지기 전에 이 세션이 띄운 subagent를 transcript에서 읽어 한 번 채운다.
+ * 호출 줄에는 설명과 시각이, 결과 줄에는 agent id가 있어 둘을 tool 호출 id로 잇는다.
+ * subagent가 다시 띄운 것은 그 subagent의 transcript에 적히므로 여기 나오지 않는다.
+ * 끝난 상태는 결과 줄에 없어 모두 done으로 둔다. 아직 도는 것은 readAgents가 덮어쓴다.
+ */
+const recallAgents = async ($: EngineInterface) => {
+  const { transcriptPath } = await $.session.info()
+  const calls = rowsOf((await $.process.run(['grep', '-a', '"name":"Agent"', transcriptPath])).stdout).flatMap(
+    ({ at, blocks }) =>
+      blocks.flatMap(({ type, name, id, input }) =>
+        type === 'tool_use' && name === 'Agent' && id !== undefined && typeof input?.description === 'string'
+          ? [{ at, id, title: input.description }]
+          : [],
+      ),
+  )
+  if (calls.length === 0) return
+
+  // 결과 줄은 subagent의 보고가 통째로 들어 있어 크다. 두 id만 잘라 온다.
+  const pairs = await $.process.run([
+    'sed',
+    '-n',
+    's/.*"tool_use_id":"\\([^"]*\\)".*"agentId":"\\([^"]*\\)".*/\\1 \\2/p',
+    transcriptPath,
+  ])
+  const idOf = new Map(pairs.stdout.split('\n').map(line => line.split(' ') as [string, string]))
+  const found = calls.flatMap(({ at, id, title }): Branch[] => {
+    const agentId = idOf.get(id)
+    return agentId ? [{ id: agentId, kind: 'agent', title, status: 'done', startedAt: at }] : []
+  })
+
+  await update(
+    $,
+    agents,
+    list => [...found.filter(one => !list.some(kept => kept.id === one.id)), ...list].slice(-AGENTS_KEPT),
+    { lasts: 'transcript' },
+  )
 }
 
 // ---- 갱신
@@ -381,7 +440,7 @@ const sync = async ($: EngineInterface) => {
 
   // 한 구역을 못 읽어도 나머지는 갱신한다.
   await readPlan($).catch(() => undefined)
-  await readAgents($, now.id).catch(() => undefined)
+  await readAgents($).catch(() => undefined)
   await readSessions($, now.id).catch(() => undefined)
 }
 
@@ -402,6 +461,7 @@ const recall = async ($: EngineInterface) => {
 
   recalledId = id
   await recallPlan($).catch(() => undefined)
+  await recallAgents($).catch(() => undefined)
   await recallWork($)
 }
 
@@ -518,14 +578,13 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANE.id }, async ($, e) => {
     const now = await read($, here)
-    const own = (await read($, agents)).filter(one => one.owner === now.id)
 
     return draw($.ui.resolve(e), {
       here: now,
       home: (await $.env.get('HOME')) ?? '',
       isBusy: await read($, isBusy),
       works: await read($, work),
-      branches: [...own, ...(await read($, sessions))].sort((a, b) => a.startedAt - b.startedAt),
+      branches: [...(await read($, agents)), ...(await read($, sessions))].sort((a, b) => a.startedAt - b.startedAt),
       plan: await read($, plan),
       now: await read($, minute),
       columns: e.props.bodyColumns,

@@ -21,8 +21,6 @@ export type Branch = {
   title: string
   status: 'running' | 'idle' | 'done' | 'failed' | 'lost'
   startedAt: number
-  /** 띄운 세션의 id. fork가 물려받은 부모의 기록을 가려내는 데 쓴다. */
-  owner: string
 }
 
 export type Here = { id: string; cwd: string }

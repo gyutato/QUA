@@ -63,7 +63,7 @@ test('갈라진 것은 그때 하던 작업 아래에 둔다', () => {
     { title: 'b', startedAt: 20 },
   ]
   const at = (startedAt: number) =>
-    workIndexOf(works, { id: 'x', kind: 'agent', title: '', status: 'done', startedAt, owner: 'me' })
+    workIndexOf(works, { id: 'x', kind: 'agent', title: '', status: 'done', startedAt })
 
   expect([at(5), at(15), at(25)]).toEqual([0, 0, 1])
 })
