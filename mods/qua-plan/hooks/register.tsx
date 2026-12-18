@@ -450,12 +450,23 @@ const sync = async ($: EngineInterface) => {
  * 사용자의 terminal 환경에서 새 tab에 세션을 이어 여는 명령. qua skill의 "terminal 환경별 명령"과
  * 같은 CLI를 쓴다. Orca 쪽은 문서로만 확인했다. tab을 열 수 없는 환경이면 undefined다.
  */
+/**
+ * daemon이 띄운 세션은 REX_BLOCK이 다른 pane이나 없어진 pane을 가리킬 수 있고, 그때는 Rex도
+ * 어느 pane인지 모른다. SESSION 카드에 이 세션의 id가 보이므로 화면에 그 id가 있는 pane을
+ * 찾아 그 pane이 속한 곳에 tab을 열고, 못 찾으면 REX_BLOCK으로 연다.
+ */
+const REX_OPEN = `own=$1; block=$2; shift 2
+for b in $(rex block ls -A -q --short=false); do
+  if rex capture -s "$b" -b "$b" | grep -qF "$own"; then block=$b; break; fi
+done
+exec rex window new -s "$block" "$@"`
+
 const tabOpener = async ($: EngineInterface) => {
-  // rex가 물려받은 환경 변수는 오래됐을 수 있어(daemon이 띄운 세션), 어느 세션인지 직접 넘긴다.
   const block = await $.env.get('REX_BLOCK')
   if (block) {
+    const own = await $.session.id()
     return (cwd: string, label: string, id: string) => [
-      'rex', 'window', 'new', '-s', block, '-c', cwd, label, '--', 'claude', '--resume', id,
+      'sh', '-c', REX_OPEN, 'sh', own, block, '-c', cwd, label, '--', 'claude', '--resume', id,
     ]
   }
   if (await $.env.get('ORCA_TERMINAL_HANDLE')) {

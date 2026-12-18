@@ -265,7 +265,9 @@ test('끝난 세션 분기를 누르면 새 tab에서 이어 연다', async ($, 
   const ui = await $.ui.mount(PANE)
   await ui.press({ key: 'open:child' })
   await ui.unmount()
-  expect(world.ran).toContainEqual(['rex', 'window', 'new', '-s', 'block:1', '-c', '/h/QUA', '자식 일', '--', 'claude', '--resume', 'child'])
+  expect(world.ran.map(argv => argv.slice(3))).toContainEqual(
+    ['sh', 'me', 'block:1', '-c', '/h/QUA', '자식 일', '--', 'claude', '--resume', 'child'],
+  )
 })
 
 test('tab을 열 수 없는 환경에서는 누를 것이 없다', async ($, on) => {
