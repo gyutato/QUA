@@ -228,6 +228,29 @@ test('작업이 바뀔 때만 WORK에 줄이 는다', async ($, on) => {
   expect(after).toMatch(/● 둘째 작업[\s\S]*● 첫 작업/)
 })
 
+test('plan을 쓰기 시작한 작업 아래에 경계가 생기고, 누르면 그 plan을 연다', async ($, on) => {
+  const { world, clock } = await start($, on)
+  world.env.REX_BLOCK = 'block:1'
+  await say($, '시작')
+  await clock.advance(1000)
+  world.reply = { isNew: true, title: '둘째 작업' }
+  await say($, '새 plan부터')
+  await clock.advance(1000)
+  world.writes = planOf('approved', 'running')
+  await $.tool.call({ tool: 'Write', file_path: PATH, content: '' })
+  await clock.advance(1000)
+  world.reply = { isNew: true, title: '셋째 작업' }
+  await say($, '구현')
+  await clock.advance(1000)
+
+  expect(await screen($)).toMatch(/● 셋째 작업[\s\S]*● 둘째 작업[\s\S]* plan [\s\S]*시험 plan[\s\S]*● 첫 작업/)
+
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: `plan:${PATH}` })
+  await ui.unmount()
+  expect(world.ran.at(-1)).toEqual(expect.arrayContaining(['open', PATH]))
+})
+
 test('depth 2까지만 보인다', async ($, on) => {
   const { world, clock } = await start($, on)
   world.agents = [

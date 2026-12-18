@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Branch, Here, Plan, Work } from '../types'
+import type { Branch, Here, Plan, PlanMark, Work } from '../types'
 import { parsePlan, planNamesIn } from './plan'
 import { draw, schemeOf } from './view'
 
@@ -20,6 +20,7 @@ const work = atom({ plugin: 'qua-plan', key: 'work' } as const, [], { shape: 'wo
 const agents = atom({ plugin: 'qua-plan', key: 'agents' } as const, [], { shape: 'child-1' })
 const sessions = atom({ plugin: 'qua-plan', key: 'sessions' } as const, [], { shape: 'child-1' })
 const planPath = atom({ plugin: 'qua-plan', key: 'planPath' } as const, '')
+const planMarks = atom({ plugin: 'qua-plan', key: 'planMarks' } as const, [], { shape: 'mark-1' })
 const planWriter = atom({ plugin: 'qua-plan', key: 'planWriter' } as const, '')
 const plan = atom({ plugin: 'qua-plan', key: 'plan' } as const, null, { shape: 'plan-1' })
 
@@ -69,6 +70,22 @@ const readPlan = async ($: EngineInterface) => {
   if (!isSame(found, await read($, plan))) await update($, plan, () => found)
 }
 
+const MARKS_KEPT = 20
+
+/** plan을 쓰기 시작한 지점을 한 번 적는다. 같은 plan으로 돌아와도 처음 자리를 지킨다. */
+const markPlan = async ($: EngineInterface, path: string, startedAt: number) => {
+  if ((await read($, planMarks)).some(mark => mark.path === path)) return
+
+  const title = await $.fs.read(path).then(text => parsePlan(text)?.title ?? '', () => '')
+  const mark: PlanMark = { path, title: title || path.slice(path.lastIndexOf('/') + 1), startedAt }
+  await update(
+    $,
+    planMarks,
+    list => [...list, mark].sort((a, b) => a.startedAt - b.startedAt).slice(-MARKS_KEPT),
+    { lasts: 'transcript' },
+  )
+}
+
 /**
  * tool 호출을 돌리고, 그 호출이 실제로 바꾼 plan을 이 세션의 plan으로 잇는다.
  * plan은 coordinator만 쓰므로 읽기만 한 세션에는 이어지지 않는다.
@@ -95,6 +112,7 @@ const bindChanged = async ($: EngineInterface, text: string, before: Map<string,
   }
   if (changed !== undefined && changed !== (await read($, planPath))) {
     await update($, planPath, () => changed, { lasts: 'transcript' })
+    await markPlan($, changed, await $.clock.now())
     void $.ui.open(PANE).catch(() => undefined)
   }
 
@@ -121,10 +139,18 @@ const rowsOf = (lines: string) =>
  * 이 세션의 tool 호출이 도는 사이에 일어났으면 이 세션이 쓴 것이다.
  */
 const recallPlan = async ($: EngineInterface) => {
-  if ((await read($, planPath)) !== '') return
-
   const { transcriptPath } = await $.session.info()
   const grep = async (...args: string[]) => (await $.process.run(['grep', '-a', ...args, transcriptPath])).stdout
+  const bound = await read($, planPath)
+
+  // 지점을 적기 전의 mod가 이은 plan: 그 이름이 tool 호출에 처음 나온 때를 시작으로 본다.
+  if (bound !== '') {
+    const name = bound.slice(bound.lastIndexOf('/') + 1)
+    // 첫 호출 줄 하나만 읽는다. 결과 줄까지 읽으면 출력 한도를 넘는다.
+    const first = rowsOf(await grep('-m', '1', '-E', `"type":"tool_use".*${name}`))[0]
+    if (first !== undefined) await markPlan($, bound, first.at)
+    return
+  }
   // 이름이 나온 tool 호출 줄만 본다. 출력이 큰 결과 줄은 빼야 한도를 넘지 않는다.
   const called = rowsOf(await grep('-E', '"type":"tool_use".*[0-9]{8}-[^"]*[.]md')).flatMap(({ at, blocks }) =>
     blocks.flatMap(({ type, id, input }) => {
@@ -145,6 +171,7 @@ const recallPlan = async ($: EngineInterface) => {
     if (ended === undefined || time > ended.at) continue
 
     await update($, planPath, () => path, { lasts: 'transcript' })
+    await markPlan($, path, called.find(call => planNamesIn(call.text).includes(name))?.at ?? last.at)
     const own = await $.session.id()
     await update($, planWriter, () => own, { lasts: 'transcript' })
     return
@@ -645,8 +672,9 @@ export const register: Register = on => {
           return $.ui.toast('새 tab을 열지 못해 resume 명령을 복사했습니다')
         }),
       // Rex 안이면 사용자의 컴퓨터에서 기본 app으로 열고, 아니면 경로를 건넨다.
-      onPlan: async surface => {
-        const path = await read($, planPath)
+      planPath: await read($, planPath),
+      planMarks: await read($, planMarks),
+      onPlan: async (path, surface) => {
         const ran = (await $.env.get('REX_BLOCK'))
           ? await $.process.run(await rexArgv($, 'open', path)).catch(() => undefined)
           : undefined

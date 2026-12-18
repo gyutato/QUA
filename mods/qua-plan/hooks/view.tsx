@@ -1,6 +1,6 @@
 import type { ElementTable, RenderSurface } from 'claude-code'
 
-import type { Branch, Here, Plan, Task, Work } from '../types'
+import type { Branch, Here, Plan, PlanMark, Task, Work } from '../types'
 
 /** 카드의 테두리와 안쪽 여백이 차지하는 칸. */
 const CARD_EDGES = 4
@@ -49,7 +49,7 @@ const lookOf = (status: string, colors: Colors): { mark: string; color: string }
 }
 
 /** 어느 작업 중에 갈라졌는지: 그 전에 시작한 작업 가운데 마지막. */
-export const workIndexOf = (list: readonly Work[], branch: Branch) =>
+export const workIndexOf = (list: readonly Work[], branch: { startedAt: number }) =>
   Math.max(0, list.findLastIndex(one => one.startedAt <= branch.startedAt))
 
 export const spanOf = (ms: number) => {
@@ -88,12 +88,15 @@ export type View = {
   onOpen?: (branch: Branch, surface: RenderSurface | undefined) => Promise<unknown>
   /** 이 세션이 plan을 쓰는 coordinator인지. 분기한 세션은 plan을 물려받아 보여 주지만 coordinator가 아니다. */
   isCoord: boolean
+  /** 지금 plan의 경로. 없으면 ''. */
+  planPath: string
+  planMarks: readonly PlanMark[]
   /** plan 파일을 연다. */
-  onPlan: (surface: RenderSurface | undefined) => Promise<unknown>
+  onPlan: (path: string, surface: RenderSurface | undefined) => Promise<unknown>
 }
 
 export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 'Button'>, view: View) => {
-  const { here, home, isBusy, works, branches, plan, now, columns, onOpen, onPlan, isCoord } = view
+  const { here, home, isBusy, works, branches, plan, now, columns, onOpen, onPlan, isCoord, planPath, planMarks } = view
   const colors = PALETTES[view.scheme]
   const path = home !== '' && (here.cwd === home || here.cwd.startsWith(`${home}/`)) ? `~${here.cwd.slice(home.length)}` : here.cwd
   const busy = lookOf(isBusy ? 'running' : 'idle', colors)
@@ -146,15 +149,44 @@ export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 
         ]
   }
 
+  // plan을 쓰기 시작한 작업 아래에 경계를 둔다. 그 위가 그 plan의 일이다.
+  const current = planMarks.find(mark => mark.path === planPath)
+  const firstOfPlan = current === undefined ? 0 : workIndexOf(works, current)
+
+  const markRows = (index: number) =>
+    planMarks
+      .filter(mark => workIndexOf(works, mark) === index)
+      .toReversed()
+      .flatMap(mark => {
+        const isCurrent = mark === current
+
+        return [
+          trunk,
+          row(
+            <Text wrap="truncate-end" color={isCurrent ? colors.text : colors.muted}>
+              <Text color={isCurrent ? colors.mint : colors.line}>◇ </Text>
+              <Text backgroundColor={isCurrent ? colors.mint : colors.line} color={isCurrent ? colors.ink : colors.text}>
+                {' plan '}
+              </Text>
+              {` ${isCurrent && plan !== null ? plan.title : mark.title}`}
+            </Text>,
+            <Button key={`plan:${mark.path}`} plain onPress={press => onPlan(mark.path, press.surface)}>
+              <Text color={isCurrent ? colors.mint : colors.muted}>↗</Text>
+            </Button>,
+          ),
+        ]
+      })
+
   const workRow = (one: Work, index: number) => {
     const isHead = index === works.length - 1
+    const isPast = index < firstOfPlan
 
     return (
       <Box flexDirection="column">
         {branchRows(index)}
         {row(
-          <Text wrap="truncate-end" bold={isHead} color={colors.text}>
-            <Text color={isHead ? colors.amber : colors.lavender}>●</Text>
+          <Text wrap="truncate-end" bold={isHead} color={isPast ? colors.muted : colors.text}>
+            <Text color={isHead ? colors.amber : isPast ? colors.line : colors.lavender}>●</Text>
             {` ${one.title}`}
           </Text>,
           <Text color={colors.muted}>
@@ -162,6 +194,7 @@ export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 
             {` ${spanOf((works[index + 1]?.startedAt ?? now) - one.startedAt)}`}
           </Text>,
         )}
+        {markRows(index)}
         {index > 0 && trunk}
       </Box>
     )
@@ -230,7 +263,7 @@ export const draw = ({ Box, Text, Button }: Pick<ElementTable, 'Box' | 'Text' | 
             plan === null ? (
               <Text bold color={colors.muted}>TODO</Text>
             ) : (
-              <Button key="plan" plain onPress={press => onPlan(press.surface)}>
+              <Button key="plan" plain onPress={press => onPlan(planPath, press.surface)}>
                 <Text bold color={colors.mint}>{`TODO · ${plan.status} ↗`}</Text>
               </Button>
             ),

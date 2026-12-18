@@ -14,6 +14,9 @@ export type Plan = { title: string; status: string; tasks: Task[] }
 /** 이 세션이 해 온 작업 하나. 마지막 것이 현재 작업이다. */
 export type Work = { title: string; startedAt: number }
 
+/** 이 세션이 plan을 쓰기 시작한 지점. WORK에서 어디부터 그 plan의 일인지 가른다. */
+export type PlanMark = { path: string; title: string; startedAt: number }
+
 /** 이 세션에서 바로 갈라진 것(depth 2). */
 export type Branch = {
   id: string
@@ -41,6 +44,7 @@ declare module 'claude-code' {
       sessions: Shaped<Branch[]>
       /** 이 세션의 plan 파일 경로. 없으면 ''. */
       planPath: string
+      planMarks: Shaped<PlanMark[]>
       /** plan을 마지막으로 쓴 세션의 id. 분기한 세션은 이 값을 물려받지만 자기 id가 아니다. */
       planWriter: string
       plan: Shaped<Plan | null>
