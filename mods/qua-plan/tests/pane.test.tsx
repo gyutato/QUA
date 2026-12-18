@@ -171,7 +171,7 @@ test('mod가 켜지기 전의 요청을 WORK에 채운다', async ($, on) => {
 
 test('전에 읽기만 했고 다른 세션이 나중에 쓴 plan은 잇지 않는다', async ($, on) => {
   await start($, on, true, 'idle', { writtenAt: Date.parse('2026-01-01T00:00:09.000Z') })
-  expect(await screen($)).toMatch(/이 세션이 쓴 plan이 없습니다/)
+  expect(await screen($)).toMatch(/QUA plan을 쓰면 여기에 task가 뜹니다/)
 })
 
 test('읽기만 한 plan은 이어지지 않는다', async ($, on) => {
@@ -179,7 +179,7 @@ test('읽기만 한 plan은 이어지지 않는다', async ($, on) => {
   world.file = { text: planOf('approved', 'running'), mtimeMs: 5 }
   await $.tool.call({ tool: 'Bash', command: `cat ${PATH}` })
 
-  expect(await screen($)).toMatch(/이 세션이 쓴 plan이 없습니다/)
+  expect(await screen($)).toMatch(/QUA plan을 쓰면 여기에 task가 뜹니다/)
 })
 
 test('작업이 바뀔 때만 WORK에 줄이 는다', async ($, on) => {

@@ -221,7 +221,7 @@ export const draw = ({ Box, Text }: Pick<ElementTable, 'Box' | 'Text'>, view: Vi
               </Text>
             ),
           )}
-          {plan === null && <Text color={colors.muted}>이 세션이 쓴 plan이 없습니다.</Text>}
+          {plan === null && <Text color={colors.muted}>QUA plan을 쓰면 여기에 task가 뜹니다.</Text>}
           {plan !== null && (
             <Text wrap="truncate-end" color={colors.text}>
               {plan.title}
